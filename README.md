@@ -31,9 +31,48 @@ share, so they cannot drift apart.
 ## Installation
 
 ```bash
+git clone https://github.com/jwkim-anl/6idb-scan-viewer.git
+cd 6idb-scan-viewer
 conda env create -f environment.yml
 conda activate bluesky-scan-viewer
+pip install -e ".[mcp]"
 ```
+
+That last line is not redundant after conda has already built the environment.
+It registers the package, so `import da6idb` and `python -m da6idb_mcp` work
+from any directory rather than only from this one, and it puts `da6idb-mcp` and
+the five `da6idb-*` window commands on the path. It also brings in `mcp` and
+`anyio`, which `environment.yml` does not list because it predates the server —
+everything else conda installed already satisfies it, so those two are all that
+is fetched. Leave the line off and the windows and the package still work; only
+the MCP server does not.
+
+Without conda, Python 3.10 to 3.12 and a virtual environment reach the same
+place:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[all]"
+```
+
+On a machine with no desktop session — a headless analysis box, or a login node
+— use `".[notebook,hkl,mcp]"` instead and skip the windows entirely. Every
+headless tool works; the `viewer_*` ones say there is no display and the rest
+are unaffected. On desktop Linux the VTK wheel wants system GL (`libgl1`,
+`libxrender1`, `libxkbcommon-x11-0` on Debian and Ubuntu), which pip cannot
+install for you.
+
+Then check it landed:
+
+```bash
+python -m da6idb_mcp --list      # 52 tool names; needs no mcp installed
+pytest tests                     # 150 tests, pinned to numbers
+python scan_viewer.py data       # the browser, on the example scan
+```
+
+None of the three needs beamline data: one scan ships with the repository, in
+`data/`, so a fresh clone can be verified before it ever sees a beamtime.
 
 `environment.yml` lists why each package is there. Two are worth calling out:
 
@@ -127,8 +166,9 @@ pip install -e ".[all]"
 ```
 
 The split is the point: a notebook that only wants the scalar channels does not
-have to install a renderer. `environment.yml` still builds the whole thing at once
-if that is easier.
+have to install a renderer. [Installation](#installation) above is the whole
+recipe from a fresh clone; `environment.yml` builds everything but the MCP
+server in one go, if that is easier.
 
 ### Tests
 
