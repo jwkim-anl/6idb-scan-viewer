@@ -295,3 +295,26 @@ def test_a_fly_scan_takes_the_scanned_angle_from_its_frame_positions():
         assert g.sources["angles"] == "master (frame positions)"
         assert np.allclose(g.sample_angles[3], frame_phi)
         assert np.allclose(g.sample_angles[2], baseline["psic_chi"])
+
+
+def test_a_file_not_named_pva_is_transposed_onto_the_same_hkl():
+    """The same frames stored the other way round land on the same pixels."""
+    if not have_example():
+        return
+    import shutil
+
+    import h5py
+    with Sandbox() as d:
+        plain = d / "tise2_2_00152.h5"
+        shutil.copy(EXAMPLE_IMAGE, plain)
+        with h5py.File(plain, "r+") as f:
+            frames = np.asarray(f["entry/data/data"][:3])
+            del f["entry/data/data"]
+            f.create_dataset("entry/data/data", data=frames.transpose(0, 2, 1))
+        ours = hv.read_geometry(EXAMPLE_IMAGE, master=EXAMPLE_MASTER)
+        theirs = hv.read_geometry(plain, master=EXAMPLE_MASTER)
+        assert theirs.frame_shape == ours.frame_shape
+        a = _c.convert(ours, last=2, threshold=1.0)
+        b = _c.convert(theirs, last=2, threshold=1.0)
+        assert np.array_equal(a.points, b.points)
+        assert np.array_equal(a.intensity, b.intensity)

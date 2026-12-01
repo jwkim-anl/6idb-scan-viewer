@@ -78,7 +78,7 @@ import numpy as np
 import xrayutilities as xu
 
 
-from da6idb.files import IMAGE_DATA_PATH
+from da6idb.files import IMAGE_DATA_PATH, image_is_transposed
 from da6idb.hkl.convert import build_converter, frame_hkl
 from da6idb.hkl.geometry import HklGeometry, read_geometry
 
@@ -120,6 +120,10 @@ def geometry_fingerprint(geometry: HklGeometry) -> str:
         if geometry.transmission is None
         else np.asarray(geometry.transmission, dtype=float).tobytes().hex(),
     ]
+    if image_is_transposed(geometry.image_path):
+        # A grid made before these frames were turned round put every pixel
+        # in the wrong place. Added only here so pva grids stay cached.
+        parts.append("transposed")
     return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
 
 
@@ -329,10 +333,14 @@ def grid_to_vti(
     rows, columns = geometry.frame_shape
     spread = tuple(float(w) for w in width)
 
+    transposed = image_is_transposed(image)
     with h5py.File(image, "r") as handle:
         stack = handle[IMAGE_DATA_PATH]
         for number, frame in enumerate(frames):
-            values = np.asarray(stack[frame], dtype=np.float64).reshape(rows, columns)
+            values = np.asarray(stack[frame], dtype=np.float64)
+            if transposed:
+                values = values.T
+            values = values.reshape(rows, columns)
             # Frames taken through different filters are not on the same scale;
             # dividing by the transmission puts them on the unattenuated beam,
             # so the map does not step where the attenuator moved.

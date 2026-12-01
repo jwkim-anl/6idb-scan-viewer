@@ -20,7 +20,12 @@ import numpy as np
 
 import h5py
 
-from da6idb.files import IMAGE_DATA_PATH, MASTER_PRIMARY_PATH, master_path_for_image
+from da6idb.files import (
+    IMAGE_DATA_PATH,
+    MASTER_PRIMARY_PATH,
+    image_is_transposed,
+    master_path_for_image,
+)
 from da6idb.images import (FRAME_PREFIX, FRAME_TIMESTAMP_PATH,
                           evenly_spaced_index, nearest_index,
                           read_frame_positions)
@@ -522,6 +527,10 @@ def read_geometry(
         if data is None:
             raise RuntimeError(f"{image.name} has no image stack at '{IMAGE_DATA_PATH}'.")
         shape = data.shape
+        if image_is_transposed(image):
+            # Its frames are turned into the pva orientation as they are read,
+            # which is the one the detector geometry is written for.
+            shape = (shape[0], shape[2], shape[1])
         stamps = f.get(FRAME_TIMESTAMP_PATH)
         frame_epoch = (
             None if stamps is None else np.asarray(stamps[()], dtype=float).ravel()

@@ -15,7 +15,7 @@ import xrayutilities as xu
 
 import h5py
 
-from da6idb.files import IMAGE_DATA_PATH
+from da6idb.files import IMAGE_DATA_PATH, image_is_transposed
 from da6idb.hkl.geometry import HklGeometry
 
 def build_converter(geometry: HklGeometry):
@@ -100,10 +100,14 @@ def convert(
     total_pixels = 0
     kept = 0
 
+    transposed = image_is_transposed(geometry.image_path)
     with h5py.File(geometry.image_path, "r") as f:
         stack = f[IMAGE_DATA_PATH]
         for count, frame in enumerate(frames):
-            image = np.asarray(stack[frame], dtype=np.float32).reshape(rows, columns)
+            image = np.asarray(stack[frame], dtype=np.float32)
+            if transposed:
+                image = image.T
+            image = image.reshape(rows, columns)
             total_pixels += image.size
             # Threshold on the counts as recorded: it is a statement about the
             # detector, so it must not move when the attenuator does.
