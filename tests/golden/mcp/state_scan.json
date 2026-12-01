@@ -6,6 +6,7 @@
  "fit",
  "fit_parts",
  "grid_map",
+ "log_y",
  "monitor_field",
  "peaks",
  "scans",

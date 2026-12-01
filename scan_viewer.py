@@ -214,6 +214,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._refit_timer.setInterval(180)
         self._refit_timer.timeout.connect(self._update_plot)
         self._last_mode = ""
+        self._last_log_y = False
         self._x_is_auto = True
         self._manual_x = ""
         # Y follows the scan's own hints until someone ticks a box.
@@ -470,6 +471,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.separate_y_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.separate_y_btn)
+
+        self.log_y_btn = QtWidgets.QPushButton("Log Y")
+        self.log_y_btn.setCheckable(True)
+        self.log_y_btn.setToolTip(
+            "Draw the curves' Y axis, or every one of them with Separate Y,\n"
+            "on a logarithmic scale. Points at or below zero have no place\n"
+            "on it and are left out rather than drawn at the bottom."
+        )
+        self.log_y_btn.toggled.connect(self._update_plot)
+        axis_row.addWidget(self.log_y_btn)
 
         self.export_btn = QtWidgets.QPushButton("Export curves…")
         self.export_btn.setToolTip(
@@ -1217,8 +1228,12 @@ class HdfViewer(QtWidgets.QMainWindow):
                     self.curve_ax)
                 if any(not axis.get_autoscalex_on() for axis in shared):
                     prev_xlim = self.curve_ax.get_xlim()
-                if not self.curve_ax.get_autoscaley_on():
+                # A range zoomed to on one scale means nothing on the
+                # other, and a linear one can start below zero.
+                if (not self.curve_ax.get_autoscaley_on()
+                        and self.log_y_btn.isChecked() == self._last_log_y):
                     prev_ylim = self.curve_ax.get_ylim()
+        self._last_log_y = self.log_y_btn.isChecked()
         self._last_paths = path_key
         self._last_x_field = x_field
         self._last_monitor_field = monitor_field
@@ -1366,6 +1381,9 @@ class HdfViewer(QtWidgets.QMainWindow):
             ylabel += f" / {monitor_field}"
         if not separate:
             self.curve_ax.set_ylabel(ylabel)
+        if self.log_y_btn.isChecked():
+            for axis in dict.fromkeys(axes):
+                axis.set_yscale("log", nonpositive="mask")
         self.curve_ax.grid(True, alpha=GRID_ALPHA)
         if len(curves) > 1:
             # One curve is already named by the Y label; a legend for it
@@ -2086,6 +2104,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "grid_map": self.grid_btn.isChecked(),
             "derivative": self.derivative_btn.isChecked(),
             "separate_y": self.separate_y_btn.isChecked(),
+            "log_y": self.log_y_btn.isChecked(),
             "clip_map": self.clip_btn.isChecked(),
             "average": self.average_combo.currentText(),
             "fit": self.fit_combo.currentText(),
@@ -2164,6 +2183,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "grid_map": self.grid_btn.setChecked,
             "derivative": self.derivative_btn.setChecked,
             "separate_y": self.separate_y_btn.setChecked,
+            "log_y": self.log_y_btn.setChecked,
             "clip_map": self.clip_btn.setChecked,
             "average": lambda v: viewer_state.choose(
                 self.average_combo, v, "average mode"),
