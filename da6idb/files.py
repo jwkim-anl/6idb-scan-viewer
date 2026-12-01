@@ -180,6 +180,16 @@ def image_path_for_master(master: Path) -> Path | None:
             return candidate
     return None
 
+def image_is_transposed(image: Path) -> bool:
+    """Whether *image* stores its frames the other way round from a pva one.
+
+    The ``pva_*`` files the streaming consumer writes are ``[frame, x, y]``.
+    The files newer writers name after the scan alone hold the same frames
+    transposed, so they are turned back on reading and every ROI, whichever
+    file it came from, lands on the same pixels.
+    """
+    return not Path(image).name.startswith("pva_")
+
 def master_path_for_image(image: Path) -> Path | None:
     """The master file this image file belongs to.
 

@@ -33,6 +33,7 @@ from da6idb.files import (
     IMAGE_DATA_PATH,
     MASTER_PRIMARY_PATH,
     ROI_GROUP_PATH,
+    image_is_transposed,
     master_path_for_image,
     read_master_rois,
 )
@@ -244,7 +245,9 @@ class ImageData:
     ``stack`` is ``(n_frames, nx, ny)`` float32 -- indexed ``[frame, x, y]``, the
     file's own ``pixel_order='xy'`` convention, which is also what pyqtgraph's
     default (col-major) ``ImageItem`` expects, so frames need no transposing to
-    display the right way round.
+    display the right way round. A file not named ``pva_*`` stores its frames
+    transposed and is turned into this orientation on reading (see
+    :func:`~da6idb.files.image_is_transposed`); its ROIs are left as they are.
     """
 
     def __init__(self, path: Path, master: Path | None = None):
@@ -279,6 +282,9 @@ class ImageData:
 
             if stack.ndim == 2:
                 stack = stack[np.newaxis, ...]
+            if image_is_transposed(self.path):
+                # Into the pva orientation, so ROIs need no change of their own.
+                stack = np.ascontiguousarray(stack.transpose(0, 2, 1))
             self.stack = stack
             n_frames = stack.shape[0]
 

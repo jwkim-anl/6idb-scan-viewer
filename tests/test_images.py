@@ -210,3 +210,12 @@ def test_the_fly_scan_prefers_its_recorded_positions():
         "in_scan": int(np.count_nonzero(data.channels["frame/in_scan"])),
         "columns": sorted(k for k in data.channels if k.startswith("frame/")),
     })
+
+
+def test_files_not_named_pva_are_transposed_and_keep_their_rois():
+    with Sandbox() as d:
+        pva = iv.ImageData(write_image(d / "pva_s_00010.h5", shape=(12, 16)))
+        plain = iv.ImageData(write_image(d / "s_00010.h5", shape=(12, 16)))
+        assert plain.frame_shape == (16, 12)
+        assert np.array_equal(plain.stack, pva.stack.transpose(0, 2, 1))
+        assert plain.stored_rois == pva.stored_rois
