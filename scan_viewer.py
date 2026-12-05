@@ -114,6 +114,8 @@ FIT_CACHE_MAX = 512
 
 FIT_NONE = "None"
 AVERAGE_NONE, AVERAGE_REPEATS, AVERAGE_ALL = "None", "Repeats", "All selected"
+# Two curves on the plot can be replaced by their difference, either way round.
+SUBTRACT_NONE, SUBTRACT_FIRST, SUBTRACT_SECOND = "None", "1st − 2nd", "2nd − 1st"
 # What the statistics table always shows, before any fitted columns.
 STATS_COLUMNS = ["Curve", "Max Y", "@X (max)", "Min Y", "@X (min)",
                  "Center", "FWHM"]
@@ -365,10 +367,14 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         layout.addWidget(self.hkl_label)
 
-        # Two rows, not one: twelve controls side by side set the window's
-        # minimum width wider than the plot needs. Display on the first,
-        # everything about fitting on the second.
+        # Four short rows, not one or two long ones: a dozen controls side
+        # by side set the window's minimum width wider than the plot needs.
+        # How the axes are drawn on the first, what is done to the curves
+        # -- averaging, subtracting, exporting -- on the second, the fit on
+        # the third and the trend it feeds on the fourth.
         fit_row = QtWidgets.QHBoxLayout()
+        combine_row = QtWidgets.QHBoxLayout()
+        trend_row = QtWidgets.QHBoxLayout()
         # On a line of its own above the buttons, with the full width to
         # itself: sharing the row cost the buttons space and still elided
         # the Y list as soon as more than a couple of fields were ticked.
@@ -420,6 +426,15 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.peaks_spin.valueChanged.connect(self._update_plot)
         fit_row.addWidget(self.peaks_spin)
 
+        self.fit_parts_btn = QtWidgets.QPushButton("Parts")
+        self.fit_parts_btn.setCheckable(True)
+        self.fit_parts_btn.setToolTip(
+            "Draw the fitted background and each component on it, as well\n"
+            "as the one summed model."
+        )
+        self.fit_parts_btn.toggled.connect(self._update_plot)
+        fit_row.addWidget(self.fit_parts_btn)
+
         self.trend_btn = QtWidgets.QPushButton("Trend")
         self.trend_btn.setCheckable(True)
         self.trend_btn.setToolTip(
@@ -428,7 +443,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "Needs a fit, and at least two scans selected."
         )
         self.trend_btn.toggled.connect(self._update_plot)
-        fit_row.addWidget(self.trend_btn)
+        trend_row.addWidget(self.trend_btn)
 
         self.trend_x_combo = QtWidgets.QComboBox()
         self.trend_x_combo.setToolTip(
@@ -438,7 +453,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "thing somebody deliberately stepped comes out at the top."
         )
         self.trend_x_combo.currentIndexChanged.connect(self._update_plot)
-        fit_row.addWidget(self.trend_x_combo)
+        trend_row.addWidget(self.trend_x_combo)
 
         self.trend_y_combo = QtWidgets.QComboBox()
         self.trend_y_combo.setToolTip(
@@ -448,7 +463,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "whenever two swap which is the taller."
         )
         self.trend_y_combo.currentIndexChanged.connect(self._update_plot)
-        fit_row.addWidget(self.trend_y_combo)
+        trend_row.addWidget(self.trend_y_combo)
 
         self.trend_export_btn = QtWidgets.QPushButton("Export trend…")
         self.trend_export_btn.setToolTip(
@@ -458,7 +473,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.trend_export_btn.setEnabled(False)
         self.trend_export_btn.clicked.connect(lambda: self.export_trend())
-        fit_row.addWidget(self.trend_export_btn)
+        trend_row.addWidget(self.trend_export_btn)
 
         self.separate_y_btn = QtWidgets.QPushButton("Separate Y")
         self.separate_y_btn.setCheckable(True)
@@ -489,7 +504,6 @@ class HdfViewer(QtWidgets.QMainWindow):
             "The header records which scans and settings produced it."
         )
         self.export_btn.clicked.connect(lambda: self.export_curves())
-        axis_row.addWidget(self.export_btn)
 
         self.clip_btn = QtWidgets.QPushButton("Clip map scale")
         self.clip_btn.setCheckable(True)
@@ -503,7 +517,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.clip_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.clip_btn)
 
-        axis_row.addWidget(QtWidgets.QLabel("Average"))
+        combine_row.addWidget(QtWidgets.QLabel("Average"))
         self.average_combo = QtWidgets.QComboBox()
         self.average_combo.addItems((AVERAGE_NONE, AVERAGE_REPEATS, AVERAGE_ALL))
         self.average_combo.setToolTip(
@@ -516,20 +530,38 @@ class HdfViewer(QtWidgets.QMainWindow):
             "grouping reads as a series and splits."
         )
         self.average_combo.currentIndexChanged.connect(self._update_plot)
-        axis_row.addWidget(self.average_combo)
+        combine_row.addWidget(self.average_combo)
 
-        self.fit_parts_btn = QtWidgets.QPushButton("Parts")
-        self.fit_parts_btn.setCheckable(True)
-        self.fit_parts_btn.setToolTip(
-            "Draw the fitted background and each component on it, as well\n"
-            "as the one summed model."
+        combine_row.addWidget(QtWidgets.QLabel("Subtract"))
+        self.subtract_combo = QtWidgets.QComboBox()
+        self.subtract_combo.addItems(
+            (SUBTRACT_NONE, SUBTRACT_FIRST, SUBTRACT_SECOND))
+        self.subtract_combo.setToolTip(
+            "With exactly two curves on the plot -- two scans, or two Y\n"
+            "fields of one -- draw their difference instead of the pair.\n"
+            "1st and 2nd are the curves in legend order. The one taken\n"
+            "away is read onto the other's X by interpolation, over the\n"
+            "range they share only, so scans that did not step the very\n"
+            "same points still subtract point for point. Fit, statistics,\n"
+            "dY/dX and export all then work on the difference."
         )
-        self.fit_parts_btn.toggled.connect(self._update_plot)
-        fit_row.addWidget(self.fit_parts_btn)
-        axis_row.addStretch(1)
-        layout.addLayout(axis_row)
-        fit_row.addStretch(1)
-        layout.addLayout(fit_row)
+        self.subtract_combo.setEnabled(False)
+        self.subtract_combo.currentIndexChanged.connect(self._update_plot)
+        combine_row.addWidget(self.subtract_combo)
+
+        combine_row.addWidget(self.export_btn)
+        # Stacked tight, in a box of their own: the panel's spacing is
+        # sized for its larger parts, and four rows of buttons at that
+        # spacing spread out into a block taller than they need.
+        button_rows = QtWidgets.QVBoxLayout()
+        button_rows.setSpacing(0)
+        for row in (axis_row, combine_row, fit_row, trend_row):
+            # A row with no spacing of its own takes its parent's, which
+            # would squeeze the buttons in it together as well.
+            row.setSpacing(layout.spacing())
+            row.addStretch(1)
+            button_rows.addLayout(row)
+        layout.addLayout(button_rows)
 
         canvas_box = QtWidgets.QVBoxLayout()
 
@@ -1300,6 +1332,24 @@ class HdfViewer(QtWidgets.QMainWindow):
             curves, stats_rows = self._average_repeats(curves, paths)
         curves = [(label, x, y) for label, x, y, *_rest in curves]
 
+        # Enabled whenever there is a pair to subtract, but the choice is
+        # kept while there is not, so stepping through scans and back does
+        # not lose it.
+        self.subtract_combo.setEnabled(len(curves) == 2)
+        subtract = self.subtract_combo.currentText()
+        if subtract != SUBTRACT_NONE and len(curves) == 2:
+            first, second = curves
+            if subtract == SUBTRACT_SECOND:
+                first, second = second, first
+            diff_x, diff_y = _combine.combine_curves(
+                first[1], first[2], second[1], second[2], subtract=True)
+            label = _combine.combine_name(first[0], second[0], subtract=True)
+            curves = [(label, diff_x, diff_y)]
+            stats_rows = [(label, curve_stats(diff_x, diff_y))]
+            if not np.isfinite(diff_y).any():
+                self.status.showMessage(
+                    "The two curves share no X range -- nothing to subtract.")
+
         shape = self.fit_combo.currentText()
         wanted = self.peaks_spin.value()
         window = self._fit_window(prev_xlim)
@@ -1379,6 +1429,9 @@ class HdfViewer(QtWidgets.QMainWindow):
         ylabel = ", ".join(y_fields)
         if normalize:
             ylabel += f" / {monitor_field}"
+        if len(curves) == 1 and self.subtract_combo.isEnabled() \
+                and self.subtract_combo.currentText() != SUBTRACT_NONE:
+            ylabel = curves[0][0]
         if not separate:
             self.curve_ax.set_ylabel(ylabel)
         if self.log_y_btn.isChecked():
@@ -1894,6 +1947,9 @@ class HdfViewer(QtWidgets.QMainWindow):
             header.append(f"normalised by: {self._monitor_field()}")
         if self.average_combo.currentText() != AVERAGE_NONE:
             header.append(f"averaged: {self.average_combo.currentText().lower()}")
+        if (self.subtract_combo.isEnabled()
+                and self.subtract_combo.currentText() != SUBTRACT_NONE):
+            header.append(f"subtracted: {self._last_curves[0][0]}")
         if self.fit_combo.currentText() != FIT_NONE:
             header.append(f"fit: {self.fit_combo.currentText()}, "
                           f"{self.peaks_spin.value()} peak(s)")
@@ -2107,6 +2163,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "log_y": self.log_y_btn.isChecked(),
             "clip_map": self.clip_btn.isChecked(),
             "average": self.average_combo.currentText(),
+            "subtract": self.subtract_combo.currentText(),
             "fit": self.fit_combo.currentText(),
             "peaks": int(self.peaks_spin.value()),
             "fit_parts": self.fit_parts_btn.isChecked(),
@@ -2187,6 +2244,8 @@ class HdfViewer(QtWidgets.QMainWindow):
             "clip_map": self.clip_btn.setChecked,
             "average": lambda v: viewer_state.choose(
                 self.average_combo, v, "average mode"),
+            "subtract": lambda v: viewer_state.choose(
+                self.subtract_combo, v, "subtract mode"),
             "fit": lambda v: viewer_state.choose(
                 self.fit_combo, v, "fit shape"),
             "peaks": lambda v: viewer_state.within(

@@ -11,6 +11,7 @@
  "peaks",
  "scans",
  "separate_y",
+ "subtract",
  "trend",
  "trend_x",
  "trend_y",
