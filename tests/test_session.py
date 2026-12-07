@@ -20,7 +20,7 @@ def test_the_package_imports_without_qt():
         "    def load_module(self, name): raise ImportError(name)\n"
         "sys.meta_path.insert(0, Block())\n"
         "import da6idb\n"
-        "from da6idb import files, scan, images, batch, session\n"
+        "from da6idb import files, scan, images, batch, session, broker\n"
         "from da6idb.hkl import geometry, convert, grid, slice\n"
         "print('ok')\n"
     )

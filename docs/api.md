@@ -26,6 +26,7 @@ pyvista.
 | `da6idb.batch` | gridding a run of scans onto one lattice |
 | `da6idb.export` | writing slices and cuts to text, CSV, npz or HDF5 |
 | `da6idb.session` | the objects a notebook starts from |
+| `da6idb.broker` | runs from the databroker catalog, written as master files |
 
 ### `da6idb.batch`
 
@@ -33,8 +34,39 @@ Gridding a run of scans onto one common lattice.
 
 - `expand_scans(start, end, step=1)` — The scan numbers from *start* to *end* inclusive, every *step*.
 - `parse_scans(text)` — Scan numbers from what someone typed: "152, 154 157-160".
-- `find_scans(folder)` — ``{scan number: image path}`` for the pva files in *folder*.
+- `find_scans(folder)` — ``{scan number: image path}`` for the scans in *folder*.
 - `grid_scans(folder, numbers, hkl_range=None, oversample=1.0, output=None, step=None, reuse=True, normalize_transmission=True, on_start=None, on_geometry=None, on_done=None, progress=None)` — Grid several scans onto one lattice. Returns ``[(number, path, note)]``.
+
+### `da6idb.broker`
+
+Bluesky runs read from databroker, written out as master files.
+
+- `default_out_dir(catalog=DEFAULT_CATALOG)` — Where fetched runs are written unless told otherwise.
+- `collect(documents)` — Gather ``(name, doc)`` pairs into the start, the stop and each stream.
+- `run_state(run)` — ``running`` until the stop document is in, then its exit status.
+- `point_count(run)` — Events in the primary stream so far.
+- `master_name(start)` — The file name the run's own master will have, or one made from its scan id.
+- `signal_roles(stream, start)` — ``{field: "detector" | "positioner"}`` for the fields the plan was given.
+- `write_master(run, path)` — Write *run* (from :func:`collect`) to *path* as a master file.
+- **`MasterWriter`** — Writes one growing run over and over, paying only for what grew.
+  - `.write(self, run)` — 
+  - `.discard(self)` — 
+- `prune(directory, keep=KEEP_RUNS)` — Delete all but the *keep* newest runs written here. Returns what went.
+- `fetch(catalog, key=-1)` — The run *key* names in a databroker v1 *catalog*, collected.
+- `catalog_dirs()` — Where databroker looks for catalog YAML files, in its order.
+- `find_mongo_source(name)` — The MongoDB URIs catalog *name* is configured with, or None.
+- **`MongoCatalog`** — Just enough of databroker's MongoDB catalog for :class:`LiveRun`.
+- `open_catalog(name, quick=False)` — The catalog called *name*.
+- `latest(catalog, key=-1)` — The run *key* names, read afresh from the database.
+- **`LiveRun`** — The newest run in a MongoDB-backed catalog, kept up to date cheaply.
+  - `.supported(cls, catalog)` — 
+  - `.poll(self)` — Catch up with the database. Returns whether anything changed.
+  - `.documents(self)` — 
+- **`Snapshots`** — :class:`LiveRun`'s job through the public API: every look rereads.
+  - `.poll(self)` — 
+  - `.documents(self)` — 
+- `follow(catalog, out_dir, interval, emit, key=-1, keep=KEEP_RUNS, polls=None)` — Write the run *key* names, and with *interval* keep it up to date.
+- `main(argv=None)` — The command line: fetch a run into a folder, or keep following.
 
 ### `da6idb.combine`
 
@@ -68,6 +100,7 @@ Finding the files a scan is made of, and pairing them up.
 
 - `detector_files_from_metadata(master)` — The detector file paths the master records, in the order it lists them.
 - `image_path_for_master(master)` — The image file belonging to *master*, or ``None`` if none is next to it.
+- `image_is_transposed(image)` — Whether *image* stores its frames the other way round from a pva one.
 - `master_path_for_image(image)` — The master file this image file belongs to.
 - `read_master_rois(master)` — The detector's ROIs as recorded in the master's baseline.
 - `is_image_file(path)` — Whether *path* is itself an image file (i.e. it holds an image stack).
@@ -158,6 +191,7 @@ Cutting a plane through a gridded map.
 - `average_along_normal(grid, points, normal, layers=1, step=None)` — Average *grid* over a slab of *layers* cells centred on *points*.
 - `line_cut(grid, start, end, samples=None, width=1, normal=None, step=None)` — Intensity along the segment from *start* to *end*, both in HKL.
 - `sample_plane(grid, normal, origin, pixels=None, layers=1)` — Resample *grid* on the plane. Returns (image, us, vs, u, v, origin).
+- `plane_array(grid, normal=(0, 0, 1), offset=0.0, point=None, layers=1, pixels=None)` — A plane through *grid* as a labelled 2D array.
 
 ### `da6idb.images`
 
@@ -206,6 +240,7 @@ Reading a master file: its metadata, its streams and the numbers in them.
 - `scan_hkl(path)` — Mean and spread of psic_h/k/l over the scan, or None if not recorded.
 - `format_scan_hkl(values, decimals=4)` — ``H 1.0135 K -0.4926 ± 0.0386 L 7.4840`` for one scan.
 - `read_grid(path, value_field, monitor_field='')` — *value_field* laid out over a two-motor grid scan, or ``None``.
+- `spans_an_area(x, y)` — Whether these points cover a patch of the plane, or just a line.
 - `read_scatter(path, value_field, monitor_field='')` — The points of a two-motor scan where they were actually measured.
 - `axis_edges(values)` — Cell boundaries around the grid's sample positions.
 - `curve_stats(x, y)` — Max/min (with position), and FWHM center/width, for one plotted curve.
@@ -266,4 +301,4 @@ What was stepped across a set of scans, and plotting against it.
 - `trend_value(stats, choice)` — Read one :func:`trend_choices` entry out of a fit, or None.
 - `trend_axis(paths, against)` — Where each scan sits on the trend axis, keyed by ``str(path)``.
 
-<!-- 149 callables, 10 classes -->
+<!-- 174 callables, 14 classes -->

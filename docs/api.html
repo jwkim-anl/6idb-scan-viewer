@@ -102,8 +102,8 @@
 <header><div class="wrap">
   <h1><code>da6idb</code> — every public function</h1>
   <p class="meta">
-    Version 0.1.0.dev0 · 149 callables, 10 classes across
-    15 modules · generated from the source on 2026-10-12 by
+    Version 0.1.0.dev0 · 174 callables, 14 classes across
+    16 modules · generated from the source on 2026-12-07 by
     <code>python docs/make_api_html.py</code>
   </p>
   <p class="meta">
@@ -117,18 +117,19 @@
 <div class="layout">
   <nav><ul>
 <li><a class="m" href="#da6idb-batch">da6idb.batch</a><div class="sub"><a class="n" href="#da6idb-batch-expand-scans">expand_scans</a><a class="n" href="#da6idb-batch-parse-scans">parse_scans</a><a class="n" href="#da6idb-batch-find-scans">find_scans</a><a class="n" href="#da6idb-batch-grid-scans">grid_scans</a></div></li>
+<li><a class="m" href="#da6idb-broker">da6idb.broker</a><div class="sub"><a class="n" href="#da6idb-broker-default-out-dir">default_out_dir</a><a class="n" href="#da6idb-broker-collect">collect</a><a class="n" href="#da6idb-broker-run-state">run_state</a><a class="n" href="#da6idb-broker-point-count">point_count</a><a class="n" href="#da6idb-broker-master-name">master_name</a><a class="n" href="#da6idb-broker-signal-roles">signal_roles</a><a class="n" href="#da6idb-broker-write-master">write_master</a><a class="n" href="#da6idb-broker-MasterWriter">MasterWriter</a><a class="n" href="#da6idb-broker-prune">prune</a><a class="n" href="#da6idb-broker-fetch">fetch</a><a class="n" href="#da6idb-broker-catalog-dirs">catalog_dirs</a><a class="n" href="#da6idb-broker-find-mongo-source">find_mongo_source</a><a class="n" href="#da6idb-broker-MongoCatalog">MongoCatalog</a><a class="n" href="#da6idb-broker-open-catalog">open_catalog</a><a class="n" href="#da6idb-broker-latest">latest</a><a class="n" href="#da6idb-broker-LiveRun">LiveRun</a><a class="n" href="#da6idb-broker-Snapshots">Snapshots</a><a class="n" href="#da6idb-broker-follow">follow</a><a class="n" href="#da6idb-broker-main">main</a></div></li>
 <li><a class="m" href="#da6idb-combine">da6idb.combine</a><div class="sub"><a class="n" href="#da6idb-combine-baseline-values">baseline_values</a><a class="n" href="#da6idb-combine-collect-uniques">collect_uniques</a><a class="n" href="#da6idb-combine-scan-signature">scan_signature</a><a class="n" href="#da6idb-combine-sample-atol">sample_atol</a><a class="n" href="#da6idb-combine-scan-groups">scan_groups</a><a class="n" href="#da6idb-combine-curve-step">curve_step</a><a class="n" href="#da6idb-combine-same-grid">same_grid</a><a class="n" href="#da6idb-combine-stack-mean">stack_mean</a><a class="n" href="#da6idb-combine-combine-curves">combine_curves</a><a class="n" href="#da6idb-combine-combine-name">combine_name</a></div></li>
 <li><a class="m" href="#da6idb-export">da6idb.export</a><div class="sub"><a class="n" href="#da6idb-export-slug">slug</a><a class="n" href="#da6idb-export-suffix-for">suffix_for</a><a class="n" href="#da6idb-export-write-matrix">write_matrix</a><a class="n" href="#da6idb-export-table-columns">table_columns</a><a class="n" href="#da6idb-export-write-columns">write_columns</a><a class="n" href="#da6idb-export-write-dataarray">write_dataarray</a></div></li>
-<li><a class="m" href="#da6idb-files">da6idb.files</a><div class="sub"><a class="n" href="#da6idb-files-detector-files-from-metadata">detector_files_from_metadata</a><a class="n" href="#da6idb-files-image-path-for-master">image_path_for_master</a><a class="n" href="#da6idb-files-master-path-for-image">master_path_for_image</a><a class="n" href="#da6idb-files-read-master-rois">read_master_rois</a><a class="n" href="#da6idb-files-is-image-file">is_image_file</a><a class="n" href="#da6idb-files-resolve-image-file">resolve_image_file</a><a class="n" href="#da6idb-files-scan-number">scan_number</a><a class="n" href="#da6idb-files-scan-tags">scan_tags</a><a class="n" href="#da6idb-files-file-prefix">file_prefix</a><a class="n" href="#da6idb-files-list-hdf-files">list_hdf_files</a></div></li>
+<li><a class="m" href="#da6idb-files">da6idb.files</a><div class="sub"><a class="n" href="#da6idb-files-detector-files-from-metadata">detector_files_from_metadata</a><a class="n" href="#da6idb-files-image-path-for-master">image_path_for_master</a><a class="n" href="#da6idb-files-image-is-transposed">image_is_transposed</a><a class="n" href="#da6idb-files-master-path-for-image">master_path_for_image</a><a class="n" href="#da6idb-files-read-master-rois">read_master_rois</a><a class="n" href="#da6idb-files-is-image-file">is_image_file</a><a class="n" href="#da6idb-files-resolve-image-file">resolve_image_file</a><a class="n" href="#da6idb-files-scan-number">scan_number</a><a class="n" href="#da6idb-files-scan-tags">scan_tags</a><a class="n" href="#da6idb-files-file-prefix">file_prefix</a><a class="n" href="#da6idb-files-list-hdf-files">list_hdf_files</a></div></li>
 <li><a class="m" href="#da6idb-fit">da6idb.fit</a><div class="sub"><a class="n" href="#da6idb-fit-peak-fit">peak_fit</a><a class="n" href="#da6idb-fit-fit-columns">fit_columns</a><a class="n" href="#da6idb-fit-peak-fit-multi">peak_fit_multi</a><a class="n" href="#da6idb-fit-peak-model">peak_model</a><a class="n" href="#da6idb-fit-peak-parts">peak_parts</a></div></li>
 <li><a class="m" href="#da6idb-hkl-convert">da6idb.hkl.convert</a><div class="sub"><a class="n" href="#da6idb-hkl-convert-build-converter">build_converter</a><a class="n" href="#da6idb-hkl-convert-frame-hkl">frame_hkl</a><a class="n" href="#da6idb-hkl-convert-HklCloud">HklCloud</a><a class="n" href="#da6idb-hkl-convert-convert">convert</a></div></li>
 <li><a class="m" href="#da6idb-hkl-detector">da6idb.hkl.detector</a><div class="sub"><a class="n" href="#da6idb-hkl-detector-circle-delta">circle_delta</a><a class="n" href="#da6idb-hkl-detector-detector-basis">detector_basis</a><a class="n" href="#da6idb-hkl-detector-two-theta-maps">two_theta_maps</a><a class="n" href="#da6idb-hkl-detector-two-theta-at">two_theta_at</a></div></li>
 <li><a class="m" href="#da6idb-hkl-geometry">da6idb.hkl.geometry</a><div class="sub"><a class="n" href="#da6idb-hkl-geometry-HklGeometry">HklGeometry</a><a class="n" href="#da6idb-hkl-geometry-setup-path">setup_path</a><a class="n" href="#da6idb-hkl-geometry-read-setup">read_setup</a><a class="n" href="#da6idb-hkl-geometry-apply-setup">apply_setup</a><a class="n" href="#da6idb-hkl-geometry-write-setup">write_setup</a><a class="n" href="#da6idb-hkl-geometry-setup-differences">setup_differences</a><a class="n" href="#da6idb-hkl-geometry-read-transmission">read_transmission</a><a class="n" href="#da6idb-hkl-geometry-read-geometry">read_geometry</a></div></li>
 <li><a class="m" href="#da6idb-hkl-grid">da6idb.hkl.grid</a><div class="sub"><a class="n" href="#da6idb-hkl-grid-GridCancelled">GridCancelled</a><a class="n" href="#da6idb-hkl-grid-geometry-fingerprint">geometry_fingerprint</a><a class="n" href="#da6idb-hkl-grid-sampling-cell">sampling_cell</a><a class="n" href="#da6idb-hkl-grid-sampling-footprint">sampling_footprint</a><a class="n" href="#da6idb-hkl-grid-natural-step">natural_step</a><a class="n" href="#da6idb-hkl-grid-measured-range">measured_range</a><a class="n" href="#da6idb-hkl-grid-default-output">default_output</a><a class="n" href="#da6idb-hkl-grid-matches-range">matches_range</a><a class="n" href="#da6idb-hkl-grid-grid-to-vti">grid_to_vti</a><a class="n" href="#da6idb-hkl-grid-ensure-grid">ensure_grid</a><a class="n" href="#da6idb-hkl-grid-LoadedGrids">LoadedGrids</a><a class="n" href="#da6idb-hkl-grid-make-drawable">make_drawable</a><a class="n" href="#da6idb-hkl-grid-to-xarray">to_xarray</a><a class="n" href="#da6idb-hkl-grid-load-vti">load_vti</a><a class="n" href="#da6idb-hkl-grid-main">main</a></div></li>
-<li><a class="m" href="#da6idb-hkl-slice">da6idb.hkl.slice</a><div class="sub"><a class="n" href="#da6idb-hkl-slice-plane-basis">plane_basis</a><a class="n" href="#da6idb-hkl-slice-plane-origin">plane_origin</a><a class="n" href="#da6idb-hkl-slice-slab-offsets">slab_offsets</a><a class="n" href="#da6idb-hkl-slice-sample-volume">sample_volume</a><a class="n" href="#da6idb-hkl-slice-average-along-normal">average_along_normal</a><a class="n" href="#da6idb-hkl-slice-line-cut">line_cut</a><a class="n" href="#da6idb-hkl-slice-sample-plane">sample_plane</a></div></li>
+<li><a class="m" href="#da6idb-hkl-slice">da6idb.hkl.slice</a><div class="sub"><a class="n" href="#da6idb-hkl-slice-plane-basis">plane_basis</a><a class="n" href="#da6idb-hkl-slice-plane-origin">plane_origin</a><a class="n" href="#da6idb-hkl-slice-slab-offsets">slab_offsets</a><a class="n" href="#da6idb-hkl-slice-sample-volume">sample_volume</a><a class="n" href="#da6idb-hkl-slice-average-along-normal">average_along_normal</a><a class="n" href="#da6idb-hkl-slice-line-cut">line_cut</a><a class="n" href="#da6idb-hkl-slice-sample-plane">sample_plane</a><a class="n" href="#da6idb-hkl-slice-plane-array">plane_array</a></div></li>
 <li><a class="m" href="#da6idb-images">da6idb.images</a><div class="sub"><a class="n" href="#da6idb-images-nearest-index">nearest_index</a><a class="n" href="#da6idb-images-evenly-spaced-index">evenly_spaced_index</a><a class="n" href="#da6idb-images-read-frame-positions">read_frame_positions</a><a class="n" href="#da6idb-images-read-scan-channels">read_scan_channels</a><a class="n" href="#da6idb-images-ImageData">ImageData</a></div></li>
 <li><a class="m" href="#da6idb-rois">da6idb.rois</a><div class="sub"><a class="n" href="#da6idb-rois-Rect">Rect</a><a class="n" href="#da6idb-rois-reduce-frame">reduce_frame</a><a class="n" href="#da6idb-rois-empty-series">empty_series</a><a class="n" href="#da6idb-rois-sub-frames">sub_frames</a><a class="n" href="#da6idb-rois-series">series</a></div></li>
-<li><a class="m" href="#da6idb-scan">da6idb.scan</a><div class="sub"><a class="n" href="#da6idb-scan-resolve-hint-field">resolve_hint_field</a><a class="n" href="#da6idb-scan-scan-y-fields">scan_y_fields</a><a class="n" href="#da6idb-scan-stream-fields">stream_fields</a><a class="n" href="#da6idb-scan-read-primary">read_primary</a><a class="n" href="#da6idb-scan-read-baseline">read_baseline</a><a class="n" href="#da6idb-scan-read-scan-info">read_scan_info</a><a class="n" href="#da6idb-scan-describe-fields">describe_fields</a><a class="n" href="#da6idb-scan-default-x-field">default_x_field</a><a class="n" href="#da6idb-scan-scan-x-field">scan_x_field</a><a class="n" href="#da6idb-scan-scan-hkl">scan_hkl</a><a class="n" href="#da6idb-scan-format-scan-hkl">format_scan_hkl</a><a class="n" href="#da6idb-scan-read-grid">read_grid</a><a class="n" href="#da6idb-scan-read-scatter">read_scatter</a><a class="n" href="#da6idb-scan-axis-edges">axis_edges</a><a class="n" href="#da6idb-scan-curve-stats">curve_stats</a><a class="n" href="#da6idb-scan-clipped-limits">clipped_limits</a><a class="n" href="#da6idb-scan-lone-dropouts">lone_dropouts</a><a class="n" href="#da6idb-scan-scale-extend">scale_extend</a><a class="n" href="#da6idb-scan-centered-limits">centered_limits</a><a class="n" href="#da6idb-scan-grid-stats">grid_stats</a></div></li>
+<li><a class="m" href="#da6idb-scan">da6idb.scan</a><div class="sub"><a class="n" href="#da6idb-scan-resolve-hint-field">resolve_hint_field</a><a class="n" href="#da6idb-scan-scan-y-fields">scan_y_fields</a><a class="n" href="#da6idb-scan-stream-fields">stream_fields</a><a class="n" href="#da6idb-scan-read-primary">read_primary</a><a class="n" href="#da6idb-scan-read-baseline">read_baseline</a><a class="n" href="#da6idb-scan-read-scan-info">read_scan_info</a><a class="n" href="#da6idb-scan-describe-fields">describe_fields</a><a class="n" href="#da6idb-scan-default-x-field">default_x_field</a><a class="n" href="#da6idb-scan-scan-x-field">scan_x_field</a><a class="n" href="#da6idb-scan-scan-hkl">scan_hkl</a><a class="n" href="#da6idb-scan-format-scan-hkl">format_scan_hkl</a><a class="n" href="#da6idb-scan-read-grid">read_grid</a><a class="n" href="#da6idb-scan-spans-an-area">spans_an_area</a><a class="n" href="#da6idb-scan-read-scatter">read_scatter</a><a class="n" href="#da6idb-scan-axis-edges">axis_edges</a><a class="n" href="#da6idb-scan-curve-stats">curve_stats</a><a class="n" href="#da6idb-scan-clipped-limits">clipped_limits</a><a class="n" href="#da6idb-scan-lone-dropouts">lone_dropouts</a><a class="n" href="#da6idb-scan-scale-extend">scale_extend</a><a class="n" href="#da6idb-scan-centered-limits">centered_limits</a><a class="n" href="#da6idb-scan-grid-stats">grid_stats</a></div></li>
 <li><a class="m" href="#da6idb-session">da6idb.session</a><div class="sub"><a class="n" href="#da6idb-session-open-folder">open_folder</a><a class="n" href="#da6idb-session-open-scan">open_scan</a><a class="n" href="#da6idb-session-ScanSet">ScanSet</a><a class="n" href="#da6idb-session-Scan">Scan</a><a class="n" href="#da6idb-session-Images">Images</a><a class="n" href="#da6idb-session-HklMap">HklMap</a></div></li>
 <li><a class="m" href="#da6idb-trends">da6idb.trends</a><div class="sub"><a class="n" href="#da6idb-trends-baseline-trend-fields">baseline_trend_fields</a><a class="n" href="#da6idb-trends-trend-choices">trend_choices</a><a class="n" href="#da6idb-trends-trend-value">trend_value</a><a class="n" href="#da6idb-trends-trend-axis">trend_axis</a></div></li>
   </ul></nav>
@@ -147,14 +148,146 @@
         <h3><a href="#da6idb-batch-parse-scans">parse_scans</a><span class="sig">(text)</span></h3>
         <div class="doc"><p>Scan numbers from what someone typed: &quot;152, 154 157-160&quot;.</p></div>
       </article>
-      <article class="entry" id="da6idb-batch-find-scans" data-name="find_scans ``{scan number: image path}`` for the pva files in *folder*.">
+      <article class="entry" id="da6idb-batch-find-scans" data-name="find_scans ``{scan number: image path}`` for the scans in *folder*.">
         <h3><a href="#da6idb-batch-find-scans">find_scans</a><span class="sig">(folder)</span></h3>
-        <div class="doc"><p><code>{scan number: image path}</code> for the pva files in <em>folder</em>.</p></div>
+        <div class="doc"><p><code>{scan number: image path}</code> for the scans in <em>folder</em>.</p>
+<p>Keyed off the masters, not off the image files. Where the detector wrote is no longer something a name in this directory can answer: a master may record a relative path into a parallel tree (<code>../lambda/&lt;run&gt;/test_00020.h5</code>), or sit beside a file named after the scan alone with no <code>pva</code> about it. <code>image_path_for_master</code> knows every one of those routes -- it is what the image viewer resolves with -- and a glob for <code>pva*.h5</code> knows exactly one.</p>
+<p>Image files with no master beside them are picked up afterwards, so a folder of bare <code>pva*.h5</code> goes on working as it did.</p>
+<p>Two series sharing a directory can collide on a scan number -- see <code>scan_tags</code> -- and one key can only hold one of them. The last in sorted order wins, which is what the glob did before.</p></div>
       </article>
       <article class="entry" id="da6idb-batch-grid-scans" data-name="grid_scans grid several scans onto one lattice. returns ``[(number, path, note)]``.">
         <h3><a href="#da6idb-batch-grid-scans">grid_scans</a><span class="sig">(folder, numbers, hkl_range=None, oversample=1.0, output=None, step=None, reuse=True, normalize_transmission=True, on_start=None, on_geometry=None, on_done=None, progress=None)</span></h3>
         <div class="doc"><p>Grid several scans onto one lattice. Returns <code>[(number, path, note)]</code>.</p>
 <p><code>path</code> is None for a scan that could not be done, and <code>note</code> says why. The cell size comes from the first scan that reads successfully unless <em>step</em> is given outright. With <em>normalize_transmission</em> each scan&#x27;s frames are divided by its attenuator transmission where that varies, which is decided per scan -- a series can mix scans that moved their filter with scans that did not.</p></div>
+      </article>
+    </section>
+
+    <section class="module" id="da6idb-broker">
+      <h2><a href="#da6idb-broker">da6idb.broker</a></h2>
+      <p class="lead">Bluesky runs read from databroker, written out as master files.</p>
+      
+      <article class="entry" id="da6idb-broker-default-out-dir" data-name="default_out_dir where fetched runs are written unless told otherwise.">
+        <h3><a href="#da6idb-broker-default-out-dir">default_out_dir</a><span class="sig">(catalog=DEFAULT_CATALOG)</span></h3>
+        <div class="doc"><p>Where fetched runs are written unless told otherwise.</p>
+<p>The local temporary directory, not the home directory: a followed scan is rewritten with every point, and home is usually a network mount. The viewer reading it runs on the same machine.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-collect" data-name="collect gather ``(name, doc)`` pairs into the start, the stop and each stream.">
+        <h3><a href="#da6idb-broker-collect">collect</a><span class="sig">(documents)</span></h3>
+        <div class="doc"><p>Gather <code>(name, doc)</code> pairs into the start, the stop and each stream.</p>
+<p>Returns <code>{&quot;start&quot;, &quot;stop&quot;, &quot;streams&quot;}</code>, where each stream is <code>{&quot;keys&quot;: {field: data_key}, &quot;data&quot;: {field: [...]}, &quot;stamps&quot;: {...}}</code> plus the descriptors&#x27; <code>hints</code> and <code>object_keys</code>. <code>stop</code> is <code>None</code> while the run is still going. External fields (the detector images) are skipped: only their datum ids are in the documents. A stream split over several descriptors is merged under its name.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-run-state" data-name="run_state ``running`` until the stop document is in, then its exit status.">
+        <h3><a href="#da6idb-broker-run-state">run_state</a><span class="sig">(run)</span></h3>
+        <div class="doc"><p><code>running</code> until the stop document is in, then its exit status.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-point-count" data-name="point_count events in the primary stream so far.">
+        <h3><a href="#da6idb-broker-point-count">point_count</a><span class="sig">(run)</span></h3>
+        <div class="doc"><p>Events in the primary stream so far.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-master-name" data-name="master_name the file name the run&#x27;s own master will have, or one made from its scan id.">
+        <h3><a href="#da6idb-broker-master-name">master_name</a><span class="sig">(start)</span></h3>
+        <div class="doc"><p>The file name the run&#x27;s own master will have, or one made from its scan id.</p>
+<p>The start document records where the writer will put the master (<code>master_file_path</code>), so the copy is named the same and sorts, numbers and labels exactly like the real file will.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-signal-roles" data-name="signal_roles ``{field: &quot;detector&quot; | &quot;positioner&quot;}`` for the fields the plan was given.">
+        <h3><a href="#da6idb-broker-signal-roles">signal_roles</a><span class="sig">(stream, start)</span></h3>
+        <div class="doc"><p><code>{field: &quot;detector&quot; | &quot;positioner&quot;}</code> for the fields the plan was given.</p>
+<p>apstools&#x27; <code>get_stream_data_map</code>, which the NeXus writer uses: each detector and motor named in the start document claims its hinted fields, or failing those every field of the object, or itself if it is a field. The first to claim a field keeps it.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-write-master" data-name="write_master write *run* (from :func:`collect`) to *path* as a master file.">
+        <h3><a href="#da6idb-broker-write-master">write_master</a><span class="sig">(run, path)</span></h3>
+        <div class="doc"><p>Write <em>run</em> (from <code>collect</code>) to <em>path</em> as a master file.</p>
+<p>Written beside the target and then renamed over it, so a reader polling the file sees the old run or the new one, never half of either.</p></div>
+      </article>
+      <article class="entry cls" id="da6idb-broker-MasterWriter" data-name="MasterWriter writes one growing run over and over, paying only for what grew. write discard  ">
+        <h3><span class="kind">class</span><a href="#da6idb-broker-MasterWriter">MasterWriter</a></h3>
+        <div class="doc"><p>Writes one growing run over and over, paying only for what grew.</p>
+<p>Writing a master is mostly the baseline -- hundreds of fields, thousands of attributes, about a second -- and the start document&#x27;s YAML, neither of which changes while the scan runs. So everything but the primary stream goes into a template once, rewritten only when something in it changes (the baseline&#x27;s closing reading, the stop); each new point copies the template and adds the primary stream, in tens of milliseconds.</p></div>
+        
+        <div class="method" id="da6idb-broker-MasterWriter-write">
+          <h4><a href="#da6idb-broker-MasterWriter-write">.write</a><span class="sig">(self, run)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+        <div class="method" id="da6idb-broker-MasterWriter-discard">
+          <h4><a href="#da6idb-broker-MasterWriter-discard">.discard</a><span class="sig">(self)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+      </article>
+      <article class="entry" id="da6idb-broker-prune" data-name="prune delete all but the *keep* newest runs written here. returns what went.">
+        <h3><a href="#da6idb-broker-prune">prune</a><span class="sig">(directory, keep=KEEP_RUNS)</span></h3>
+        <div class="doc"><p>Delete all but the <em>keep</em> newest runs written here. Returns what went.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-fetch" data-name="fetch the run *key* names in a databroker v1 *catalog*, collected.">
+        <h3><a href="#da6idb-broker-fetch">fetch</a><span class="sig">(catalog, key=-1)</span></h3>
+        <div class="doc"><p>The run <em>key</em> names in a databroker v1 <em>catalog</em>, collected.</p>
+<p><code>fill=&quot;no&quot;</code> so the detector images are never opened: reading them needs the IOC&#x27;s file and a decompression plugin, and nothing here uses them. The run&#x27;s metadata is cached by databroker when first looked up, stop document included, so the state is taken from the documents, which are read afresh every time.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-catalog-dirs" data-name="catalog_dirs where databroker looks for catalog yaml files, in its order.">
+        <h3><a href="#da6idb-broker-catalog-dirs">catalog_dirs</a><span class="sig">()</span></h3>
+        <div class="doc"><p>Where databroker looks for catalog YAML files, in its order.</p>
+<p>intake&#x27;s search path: <code>INTAKE_PATH</code>, then the user&#x27;s data directory, then this environment&#x27;s <code>share/intake</code>.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-find-mongo-source" data-name="find_mongo_source the mongodb uris catalog *name* is configured with, or none.">
+        <h3><a href="#da6idb-broker-find-mongo-source">find_mongo_source</a><span class="sig">(name)</span></h3>
+        <div class="doc"><p>The MongoDB URIs catalog <em>name</em> is configured with, or None.</p>
+<p>None also for anything this cannot read the way intake would -- another driver, or a templated value -- which leaves it to databroker.</p></div>
+      </article>
+      <article class="entry cls" id="da6idb-broker-MongoCatalog" data-name="MongoCatalog just enough of databroker&#x27;s mongodb catalog for :class:`liverun`.">
+        <h3><span class="kind">class</span><a href="#da6idb-broker-MongoCatalog">MongoCatalog</a></h3>
+        <div class="doc"><p>Just enough of databroker&#x27;s MongoDB catalog for <code>LiveRun</code>.</p>
+<p>Importing databroker takes eight to ten seconds -- it brings intake, dask, xarray and jsonschema with it -- against a fraction of a second for pymongo, and following a scan needs none of it: the same queries databroker&#x27;s <code>mongo_normalized</code> driver makes, on the same database.</p></div>
+        
+      </article>
+      <article class="entry" id="da6idb-broker-open-catalog" data-name="open_catalog the catalog called *name*.">
+        <h3><a href="#da6idb-broker-open-catalog">open_catalog</a><span class="sig">(name, quick=False)</span></h3>
+        <div class="doc"><p>The catalog called <em>name</em>.</p>
+<p><em>quick</em> opens a plain MongoDB catalog with pymongo alone, which is all following needs and takes about a second where importing databroker takes ten. Anything else, or a catalog it cannot read that way, is opened by databroker.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-latest" data-name="latest the run *key* names, read afresh from the database.">
+        <h3><a href="#da6idb-broker-latest">latest</a><span class="sig">(catalog, key=-1)</span></h3>
+        <div class="doc"><p>The run <em>key</em> names, read afresh from the database.</p>
+<p>databroker v1 builds a run object once -- its descriptors and its stop document included -- and keeps it in a cache by uid, so asking again for <code>catalog[-1]</code> hands back that same snapshot. A scan first seen before its first point would then stay empty, and never finish, however long it is watched. Emptying the cache first makes every look a new read; it costs two small queries.</p></div>
+      </article>
+      <article class="entry cls" id="da6idb-broker-LiveRun" data-name="LiveRun the newest run in a mongodb-backed catalog, kept up to date cheaply. supported poll documents  catch up with the database. returns whether anything changed. ">
+        <h3><span class="kind">class</span><a href="#da6idb-broker-LiveRun">LiveRun</a></h3>
+        <div class="doc"><p>The newest run in a MongoDB-backed catalog, kept up to date cheaply.</p>
+<p>Rebuilding a databroker run and reading all its documents takes most of a second, which is several points behind a fast scan. This asks MongoDB directly, through the catalog&#x27;s own accessors, for what it has not seen: the newest start document, new descriptors, how many events each holds, only the events past those already read, and the stop. A look that finds nothing new costs a few small queries.</p>
+<p>The accessors are databroker v1&#x27;s <code>mongo_normalized</code> internals, so <code>supported</code> says whether a catalog has them; <code>Snapshots</code> does the same job slowly through the public API for one that does not.</p></div>
+        
+        <div class="method" id="da6idb-broker-LiveRun-supported">
+          <h4><a href="#da6idb-broker-LiveRun-supported">.supported</a><span class="sig">(cls, catalog)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+        <div class="method" id="da6idb-broker-LiveRun-poll">
+          <h4><a href="#da6idb-broker-LiveRun-poll">.poll</a><span class="sig">(self)</span></h4>
+          <div class="doc"><p>Catch up with the database. Returns whether anything changed.</p></div>
+        </div>
+        <div class="method" id="da6idb-broker-LiveRun-documents">
+          <h4><a href="#da6idb-broker-LiveRun-documents">.documents</a><span class="sig">(self)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+      </article>
+      <article class="entry cls" id="da6idb-broker-Snapshots" data-name="Snapshots :class:`liverun`&#x27;s job through the public api: every look rereads. poll documents  ">
+        <h3><span class="kind">class</span><a href="#da6idb-broker-Snapshots">Snapshots</a></h3>
+        <div class="doc"><p><code>LiveRun</code>&#x27;s job through the public API: every look rereads.</p></div>
+        
+        <div class="method" id="da6idb-broker-Snapshots-poll">
+          <h4><a href="#da6idb-broker-Snapshots-poll">.poll</a><span class="sig">(self)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+        <div class="method" id="da6idb-broker-Snapshots-documents">
+          <h4><a href="#da6idb-broker-Snapshots-documents">.documents</a><span class="sig">(self)</span></h4>
+          <div class="doc"><p class="none">No description.</p></div>
+        </div>
+      </article>
+      <article class="entry" id="da6idb-broker-follow" data-name="follow write the run *key* names, and with *interval* keep it up to date.">
+        <h3><a href="#da6idb-broker-follow">follow</a><span class="sig">(catalog, out_dir, interval, emit, key=-1, keep=KEEP_RUNS, polls=None)</span></h3>
+        <div class="doc"><p>Write the run <em>key</em> names, and with <em>interval</em> keep it up to date.</p>
+<p>Following always tracks the latest run, rewriting its file as points arrive and starting a new file when the next run begins. A finished run is not read again. <em>polls</em> stops after that many looks, for testing; otherwise it runs until the process that started it is gone. Returns a process exit status.</p></div>
+      </article>
+      <article class="entry" id="da6idb-broker-main" data-name="main the command line: fetch a run into a folder, or keep following.">
+        <h3><a href="#da6idb-broker-main">main</a><span class="sig">(argv=None)</span></h3>
+        <div class="doc"><p>The command line: fetch a run into a folder, or keep following.</p></div>
       </article>
     </section>
 
@@ -263,6 +396,11 @@
         <h3><a href="#da6idb-files-image-path-for-master">image_path_for_master</a><span class="sig">(master)</span></h3>
         <div class="doc"><p>The image file belonging to <em>master</em>, or <code>None</code> if none is next to it.</p>
 <p>Tried in turn: the detector file the master names -- where it points, then relative to the experiment root, then by name beside the master -- the <code>file_name</code> in the older <code>pva_streaming</code> block, and last the <code>&lt;master stem minus &quot;_master&quot;&gt;</code> -&gt; <code>pva_&lt;stem&gt;.h5</code> convention. Newer masters name a file that follows no convention at all (<code>test_00001.h5</code> beside <code>test_00001_master.hdf</code>), which only the recorded name can find.</p></div>
+      </article>
+      <article class="entry" id="da6idb-files-image-is-transposed" data-name="image_is_transposed whether *image* stores its frames the other way round from a pva one.">
+        <h3><a href="#da6idb-files-image-is-transposed">image_is_transposed</a><span class="sig">(image)</span></h3>
+        <div class="doc"><p>Whether <em>image</em> stores its frames the other way round from a pva one.</p>
+<p>The <code>pva_*</code> files the streaming consumer writes are <code>[frame, x, y]</code>. The files newer writers name after the scan alone hold the same frames transposed, so they are turned back on reading and every ROI, whichever file it came from, lands on the same pixels.</p></div>
       </article>
       <article class="entry" id="da6idb-files-master-path-for-image" data-name="master_path_for_image the master file this image file belongs to.">
         <h3><a href="#da6idb-files-master-path-for-image">master_path_for_image</a><span class="sig">(image)</span></h3>
@@ -597,6 +735,12 @@
         <div class="doc"><p>Resample <em>grid</em> on the plane. Returns (image, us, vs, u, v, origin).</p>
 <p><code>image</code> is indexed [row, column], columns running along <code>u</code> and rows along <code>v</code>; <code>us</code> and <code>vs</code> are the sample positions as distances from <code>origin</code> along each. Points off the grid come back NaN. With <em>layers</em> above one the plane is averaged over that many cells along its normal.</p></div>
       </article>
+      <article class="entry" id="da6idb-hkl-slice-plane-array" data-name="plane_array a plane through *grid* as a labelled 2d array.">
+        <h3><a href="#da6idb-hkl-slice-plane-array">plane_array</a><span class="sig">(grid, normal=(0, 0, 1), offset=0.0, point=None, layers=1, pixels=None)</span></h3>
+        <div class="doc"><p>A plane through <em>grid</em> as a labelled 2D array.</p>
+<p><code>sample_plane</code> with its answer named: an axis-aligned plane is labelled H, K or L outright and carries real reciprocal-space coordinates, so a feature&#x27;s position can be read straight off it. A tilted one keeps distances along its own two in-plane directions, since no single HKL axis describes them.</p>
+<p>The attributes record both ways of placing the plane -- the <em>offset</em> it ended up at and the <em>point</em> it passes through -- whichever was given. Unmeasured cells are NaN, as everywhere else.</p></div>
+      </article>
     </section>
 
     <section class="module" id="da6idb-images">
@@ -629,7 +773,7 @@
       <article class="entry cls" id="da6idb-images-ImageData" data-name="ImageData the whole contents of one ``pva*.h5`` file, held in memory. n_frames frame_shape">
         <h3><span class="kind">class</span><a href="#da6idb-images-ImageData">ImageData</a></h3>
         <div class="doc"><p>The whole contents of one <code>pva*.h5</code> file, held in memory.</p>
-<p><code>stack</code> is <code>(n_frames, nx, ny)</code> float32 -- indexed <code>[frame, x, y]</code>, the file&#x27;s own <code>pixel_order=&#x27;xy&#x27;</code> convention, which is also what pyqtgraph&#x27;s default (col-major) <code>ImageItem</code> expects, so frames need no transposing to display the right way round.</p></div>
+<p><code>stack</code> is <code>(n_frames, nx, ny)</code> float32 -- indexed <code>[frame, x, y]</code>, the file&#x27;s own <code>pixel_order=&#x27;xy&#x27;</code> convention, which is also what pyqtgraph&#x27;s default (col-major) <code>ImageItem</code> expects, so frames need no transposing to display the right way round. A file not named <code>pva_*</code> stores its frames transposed and is turned into this orientation on reading (see <code>image_is_transposed</code>); its ROIs are left as they are.</p></div>
         <p class="props"><span>properties</span> <code>n_frames</code> <code>frame_shape</code></p>
       </article>
     </section>
@@ -758,7 +902,8 @@
       <article class="entry" id="da6idb-scan-scan-hkl" data-name="scan_hkl mean and spread of psic_h/k/l over the scan, or none if not recorded.">
         <h3><a href="#da6idb-scan-scan-hkl">scan_hkl</a><span class="sig">(path)</span></h3>
         <div class="doc"><p>Mean and spread of psic_h/k/l over the scan, or None if not recorded.</p>
-<p>The spread matters as much as the mean: on a rocking curve one of the three sweeps across the peak while the others hold still, and a bare average would read like a fixed position.</p></div>
+<p>The spread matters as much as the mean: on a rocking curve one of the three sweeps across the peak while the others hold still, and a bare average would read like a fixed position.</p>
+<p>Newer scans record psic_h/k/l in the baseline, before and after, and only put one in the primary stream when the plan scanned it. So each is taken point by point from the primary where it is there, and otherwise from the baseline&#x27;s before/after pair.</p></div>
       </article>
       <article class="entry" id="da6idb-scan-format-scan-hkl" data-name="format_scan_hkl ``h 1.0135 k -0.4926 ± 0.0386 l 7.4840`` for one scan.">
         <h3><a href="#da6idb-scan-format-scan-hkl">format_scan_hkl</a><span class="sig">(values, decimals=4)</span></h3>
@@ -769,11 +914,17 @@
         <div class="doc"><p><em>value_field</em> laid out over a two-motor grid scan, or <code>None</code>.</p>
 <p><code>None</code> means &quot;not a raster&quot;: a two-motor <code>inner_product</code> scan moves both motors together, so its axes have as many levels as there are points and the product test in <code>_build_grid</code> fails, which is exactly what tells the two plans apart without relying on the plan name.</p></div>
       </article>
+      <article class="entry" id="da6idb-scan-spans-an-area" data-name="spans_an_area whether these points cover a patch of the plane, or just a line.">
+        <h3><a href="#da6idb-scan-spans-an-area">spans_an_area</a><span class="sig">(x, y)</span></h3>
+        <div class="doc"><p>Whether these points cover a patch of the plane, or just a line.</p>
+<p>Two motors named by a scan do not make it a raster. A scan can sweep both together along a path -- two coupled voltages, a pair of angles held in some relation -- and then every point lies on one line. There are no triangles to be made of those, so matplotlib&#x27;s tripcolor hands them to qhull and qhull fails outright: &quot;singular input data&quot;.</p>
+<p>Each axis is divided by its own span before the shape is measured, so a fine motor played against a coarse one is not mistaken for a line.</p></div>
+      </article>
       <article class="entry" id="da6idb-scan-read-scatter" data-name="read_scatter the points of a two-motor scan where they were actually measured.">
         <h3><a href="#da6idb-scan-read-scatter">read_scatter</a><span class="sig">(path, value_field, monitor_field=&#x27;&#x27;)</span></h3>
         <div class="doc"><p>The points of a two-motor scan where they were actually measured.</p>
 <p>For a plan whose grid is not a lattice. A fly grid steps one axis and flies the other, so the flown positions differ from row to row -- and so do the row lengths. On the example scans one row holds 11 points and the next 12, the rows alternate direction, and 125 points come back where the plan declared 121; two others declared 441 and recorded 372 and 377. There is no rectangle to reshape into. What there is, is a set of <code>(x, y, value)</code> where the motors were, and that is what this returns -- nothing is snapped to a lattice or resampled, because the irregularity is the measurement rather than noise in it.</p>
-<p><code>None</code> when the scan names fewer than two motors or did not record them. <code>read_grid</code> is the one to try first: a scan that really is a raster is better drawn as one, since a lattice says which cells were never visited and a cloud of points cannot.</p></div>
+<p><code>None</code> when the scan names fewer than two motors, did not record them, or moved them together along a line rather than over an area -- see <code>spans_an_area</code>. <code>read_grid</code> is the one to try first: a scan that really is a raster is better drawn as one, since a lattice says which cells were never visited and a cloud of points cannot.</p></div>
       </article>
       <article class="entry" id="da6idb-scan-axis-edges" data-name="axis_edges cell boundaries around the grid&#x27;s sample positions.">
         <h3><a href="#da6idb-scan-axis-edges">axis_edges</a><span class="sig">(values)</span></h3>

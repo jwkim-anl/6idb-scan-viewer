@@ -101,6 +101,7 @@ pyvista.
 | `da6idb.batch` | gridding a run of scans onto one lattice |
 | `da6idb.export` | writing slices and cuts to text, CSV, npz or HDF5 |
 | `da6idb.session` | the objects a notebook starts from |
+| `da6idb.broker` | runs from the databroker catalog, written as master files |
 """
 
 

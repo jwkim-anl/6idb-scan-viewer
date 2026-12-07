@@ -41,6 +41,11 @@ gui = ["pyqt5>=5.15,<6", "pyqtgraph>=0.13", "pyvistaqt>=0.11", "vtk>=9.2",
 # da6idb_mcp/_sdk.py looks for both names, so 1.x and 2.x both serve.
 # Tested against 2.3.
 mcp = ["mcp>=1.10", "anyio>=4.0"]
+# Reading runs from the databroker catalog, for da6idb.broker. Usually
+# already in the bluesky environment, which the scan viewer then runs the
+# helper with, so the viewer's own environment does not need it. Left out
+# of [all] for that reason: it is the beamline's install, not ours.
+broker = ["databroker>=1.2,<2", "pyyaml>=5.1"]
 dev = ["pytest>=7"]
 all = ["da6idb[notebook,hkl,gui,mcp,dev]"]
 
@@ -49,6 +54,7 @@ Repository = "https://github.com/jwkim-anl/6idb-scan-viewer"
 
 [project.scripts]
 da6idb-grid = "da6idb.hkl.grid:main"
+da6idb-broker = "da6idb.broker:main"
 da6idb-mcp = "da6idb_mcp.server:main"
 
 [project.gui-scripts]

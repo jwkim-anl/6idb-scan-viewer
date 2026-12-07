@@ -57,14 +57,19 @@ Run with the ``6idb-bits`` environment's Python, with a display available::
 
 from __future__ import annotations
 
+import importlib.util
+import json
+import os
 import re
 import sys
+from collections import deque
 from pathlib import Path
 
 import h5py
 import numpy as np
 
 from da6idb.files import file_prefix, list_hdf_files, resolve_image_file, scan_number
+from da6idb import broker as _broker
 from da6idb import combine as _combine
 from da6idb import export as _export
 from da6idb import trends as _trends
@@ -91,6 +96,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from matplotlib.figure import Figure
 from PyQt5 import QtCore
+from PyQt5 import QtGui
 from PyQt5 import QtWidgets
 
 import viewer_state
@@ -134,6 +140,25 @@ MOTOR_COLUMN = 3
 HAS_IMAGE, NO_IMAGE = "✓", "–"
 FIELD_COLUMNS = ["Field", "X", "Y", "Norm"]
 FIELD_X, FIELD_Y, FIELD_NORM = 1, 2, 3
+
+# Following the database: how often the helper looks for new points, and
+# where it and the da6idb package it runs are found.
+FOLLOW_INTERVAL_S = 0.25
+REPO_DIR = Path(__file__).resolve().parent
+# Which Python runs the helper. It needs databroker, which the viewer's own
+# environment usually lacks; this, then the remembered choice, then the
+# viewer's own Python if it has databroker, then asking.
+BROKER_PYTHON_ENV = "DA6IDB_BROKER_PYTHON"
+BROKER_CATALOG_ENV = "DA6IDB_CATALOG"
+# How much of the helper's stderr to keep for an error report.
+BROKER_STDERR_LINES = 40
+# The one row that comes from the database rather than the directory: the
+# scan being followed.
+ROW_LIVE, ROW_FILE = "live", "file"
+LIVE_MARK = "▶ "
+LIVE_ROW_TINT = QtGui.QColor(255, 170, 0, 70)
+# Where a row's identity is kept, for putting the selection back.
+ROW_KEY_ROLE = QtCore.Qt.UserRole + 1
 
 
 
@@ -223,6 +248,21 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._y_is_auto = True
         self._last_x_field: str | None = None
         self._last_monitor_field: str | None = None
+        # Following the database: the helper process, the folder it writes
+        # into and the run being followed (the live row).
+        self._broker: QtCore.QProcess | None = None
+        self._broker_dir: Path | None = None
+        self._broker_buffer = b""
+        self._broker_stderr: deque = deque(maxlen=BROKER_STDERR_LINES)
+        self._broker_fatal = ""
+        self._live_path: Path | None = None
+        self._live_uid = ""
+        self._select_live_pending = False
+        # A new scan relists once its file is there, not once per message.
+        self._relist_timer = QtCore.QTimer(self)
+        self._relist_timer.setSingleShot(True)
+        self._relist_timer.setInterval(150)
+        self._relist_timer.timeout.connect(self._reload_file_list)
 
         self._build_ui()
 
@@ -254,9 +294,29 @@ class HdfViewer(QtWidgets.QMainWindow):
             "Show the baseline (before/after) values for one selected file."
         )
         self.baseline_btn.clicked.connect(self._show_baseline_window)
+        self.follow_btn = QtWidgets.QPushButton("Follow DB")
+        self.follow_btn.setCheckable(True)
+        self.follow_btn.setToolTip(
+            "Plot the scan running now, live, from the databroker catalog.\n"
+            "It is the ▶ row at the top of the listing, redrawn as points\n"
+            "arrive; ctrl-click other scans to compare it with them. When\n"
+            "the next scan starts, the ▶ row moves on to it.\n"
+            "Right-click to choose the catalog or the Python with databroker."
+        )
+        self.follow_btn.toggled.connect(self._set_following)
+        self.follow_btn.setContextMenuPolicy(QtCore.Qt.ActionsContextMenu)
+        choose_python = QtWidgets.QAction("Python with databroker…", self.follow_btn)
+        choose_python.triggered.connect(lambda: self._choose_broker_python(ask=True))
+        choose_catalog = QtWidgets.QAction("Catalog…", self.follow_btn)
+        choose_catalog.triggered.connect(self._choose_broker_catalog)
+        self.follow_btn.addAction(choose_python)
+        self.follow_btn.addAction(choose_catalog)
         self.dir_label = QtWidgets.QLabel("No directory selected")
         top.addWidget(open_btn)
         top.addWidget(refresh_btn)
+        top.addWidget(self.follow_btn)
+        self.live_label = QtWidgets.QLabel("")
+        top.addWidget(self.live_label)
         top.addWidget(self.image_btn)
         top.addWidget(self.baseline_btn)
         top.addWidget(self.dir_label, 1)
@@ -724,32 +784,75 @@ class HdfViewer(QtWidgets.QMainWindow):
         selection, so the listing can be scanned for the run you want. Reads are
         cached per (path, mtime, size), so a Refresh only touches new or changed
         files.
+
+        While the database is followed, the scan running now heads the list.
+        It is selected together with files like any other row, which is how
+        it is compared with earlier scans.
         """
-        if self._directory is None:
-            self.file_table.setRowCount(0)
-            return
-        selected_names = {path.name for path in self._selected_paths()}
+        selected_keys = self._selected_keys()
         self.file_table.blockSignals(True)
         self.file_table.setRowCount(0)
         # Only the scans: the sibling pva*.h5 image files carry no scan
         # metadata, and their frames are reached through "Load Image…" anyway.
-        files = [p for p in list_hdf_files(self._directory) if read_scan_info(p)["is_scan"]]
-        self.file_table.setRowCount(len(files))
+        files = []
+        if self._directory is not None and self._directory.is_dir():
+            files = [p for p in list_hdf_files(self._directory)
+                     if read_scan_info(p)["is_scan"]]
+        rows = []
+        if (self._broker is not None and self._live_path is not None
+                and self._live_path.is_file()):
+            rows.append((self._live_path, ROW_LIVE))
+        rows += [(path, ROW_FILE) for path in files]
+        self.file_table.setRowCount(len(rows))
         restore: list[int] = []
-        for row, path in enumerate(files):
-            for column, text in enumerate(self._scan_row(path)):
-                item = QtWidgets.QTableWidgetItem(text)
-                if column == 0:
-                    item.setData(QtCore.Qt.UserRole, str(path))
-                elif column == IMAGE_COLUMN:
-                    item.setTextAlignment(QtCore.Qt.AlignCenter)
-                self.file_table.setItem(row, column, item)
-            if path.name in selected_names:
+        for row, (path, kind) in enumerate(rows):
+            self._fill_row(row, path, kind)
+            if self._row_key(path, kind) in selected_keys:
                 restore.append(row)
+            elif kind == ROW_LIVE and self._select_live_pending:
+                restore.append(row)
+                self._select_live_pending = False
         self._select_rows(restore)
         self.file_table.blockSignals(False)
-        self.status.showMessage(f"{len(files)} scan(s) in {self._directory}.")
+        where = f" in {self._directory}" if self._directory is not None else ""
+        self.status.showMessage(f"{len(files)} scan(s){where}.")
         self._on_selection_changed()
+
+    @staticmethod
+    def _row_key(path: Path, kind: str) -> str:
+        """What a row is, for putting the selection back after a relist.
+
+        The live row is one row whatever run it holds, so selecting it means
+        "the current scan" and carries over to the next one.
+        """
+        return "\0live" if kind == ROW_LIVE else path.name
+
+    def _selected_keys(self) -> set:
+        keys = set()
+        for row in {index.row() for index in self.file_table.selectedIndexes()}:
+            item = self.file_table.item(row, 0)
+            if item is not None:
+                keys.add(item.data(ROW_KEY_ROLE))
+        return keys
+
+    def _fill_row(self, row: int, path: Path, kind: str):
+        for column, text in enumerate(self._scan_row(path)):
+            if column == 0 and kind == ROW_LIVE:
+                text = LIVE_MARK + text
+            item = QtWidgets.QTableWidgetItem(text)
+            if column == 0:
+                item.setData(QtCore.Qt.UserRole, str(path))
+                item.setData(ROW_KEY_ROLE, self._row_key(path, kind))
+            elif column == IMAGE_COLUMN:
+                item.setTextAlignment(QtCore.Qt.AlignCenter)
+            if kind == ROW_LIVE:
+                item.setBackground(LIVE_ROW_TINT)
+                item.setToolTip("The scan running now, read from the database "
+                                "and redrawn as its points arrive")
+                font = item.font()
+                font.setBold(True)
+                item.setFont(font)
+            self.file_table.setItem(row, column, item)
 
     def _select_rows(self, rows: list[int]):
         """Select every one of *rows*.
@@ -803,7 +906,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             item = self.file_table.item(row, 0)
             if item is None:
                 continue
-            number = item.text()
+            number = item.text().removeprefix(LIVE_MARK)
             # "152" and "00152" are the same scan; a name is matched whole.
             if (number == text
                     or (digits and number.isdigit() and int(number) == int(text))
@@ -842,6 +945,248 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.file_table.clearSelection()
         self._select_rows(rows)
         return self._selected_paths()
+
+    # -- Following the database --------------------------------------------
+    #
+    # The current scan has no master file until it ends, so it is read from
+    # the databroker catalog instead. That is done by da6idb.broker in a
+    # helper process -- databroker is rarely installed beside Qt -- which
+    # writes each run as a master file into its own folder and rewrites it
+    # as points arrive. The listing switches to that folder, so the run is
+    # plotted, fitted and opened exactly like a file from disk.
+
+    def _broker_catalog(self) -> str:
+        return (os.environ.get(BROKER_CATALOG_ENV)
+                or self._settings.value("broker_catalog", "")
+                or _broker.DEFAULT_CATALOG)
+
+    def _choose_broker_catalog(self):
+        name, ok = QtWidgets.QInputDialog.getText(
+            self, "Databroker catalog", "Catalog name:",
+            text=self._broker_catalog(),
+        )
+        if ok and name.strip():
+            self._settings.setValue("broker_catalog", name.strip())
+            self._restart_following()
+
+    def _choose_broker_python(self, ask: bool = False) -> str | None:
+        """The Python to run the helper with, asking for one if need be."""
+        if not ask:
+            for candidate in (os.environ.get(BROKER_PYTHON_ENV),
+                              self._settings.value("broker_python", "")):
+                if candidate and Path(candidate).is_file():
+                    return str(candidate)
+            if importlib.util.find_spec("databroker") is not None:
+                return sys.executable
+        start = self._settings.value("broker_python", "") or str(Path.home())
+        chosen, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            "Choose the Python that has databroker "
+            "(the bluesky environment's bin/python)",
+            start,
+        )
+        if not chosen:
+            return None
+        self._settings.setValue("broker_python", chosen)
+        if ask:
+            self._restart_following()
+        return chosen
+
+    def _restart_following(self):
+        if self.follow_btn.isChecked():
+            self._stop_following()
+            self._start_following()
+
+    def _set_following(self, on: bool):
+        if on:
+            self._start_following()
+        else:
+            self._stop_following()
+
+    def _start_following(self):
+        if self._broker is not None:
+            return
+        python = self._choose_broker_python()
+        if python is None:
+            self._uncheck_follow()
+            return
+        catalog = self._broker_catalog()
+        out = _broker.default_out_dir(catalog)
+        out.mkdir(parents=True, exist_ok=True)
+
+        process = QtCore.QProcess(self)
+        env = QtCore.QProcessEnvironment.systemEnvironment()
+        # The helper is part of this checkout, which the other Python has
+        # never had installed into it.
+        path = env.value("PYTHONPATH", "")
+        env.insert("PYTHONPATH", str(REPO_DIR) + (os.pathsep + path if path else ""))
+        env.insert("PYTHONWARNINGS", "ignore")
+        env.insert("PYTHONUNBUFFERED", "1")
+        process.setProcessEnvironment(env)
+        process.setWorkingDirectory(str(REPO_DIR))
+        process.readyReadStandardOutput.connect(self._on_broker_stdout)
+        process.readyReadStandardError.connect(self._on_broker_stderr)
+        process.finished.connect(self._on_broker_finished)
+        process.errorOccurred.connect(self._on_broker_error)
+        self._broker = process
+        self._broker_dir = out
+        self._broker_buffer = b""
+        self._broker_stderr.clear()
+        self._broker_fatal = ""
+        self._live_path = None
+        self._live_uid = ""
+        # The current scan joins whatever is selected, to be compared with it.
+        self._select_live_pending = True
+        process.start(python, [
+            "-m", "da6idb.broker", "--catalog", catalog, "--out", str(out),
+            "--follow", str(FOLLOW_INTERVAL_S),
+        ])
+        self.live_label.setText(f"{catalog}: connecting…")
+        self.status.showMessage(
+            f"Connecting to databroker catalog {catalog!r} with {python}…")
+
+    def _stop_following(self):
+        process, self._broker = self._broker, None
+        if process is not None:
+            # Disconnected first: this exit is asked for, not a failure.
+            for signal in (process.readyReadStandardOutput,
+                           process.readyReadStandardError,
+                           process.finished, process.errorOccurred):
+                signal.disconnect()
+            process.terminate()
+            if not process.waitForFinished(2000):
+                process.kill()
+                process.waitForFinished(1000)
+        self._uncheck_follow()
+        self.live_label.setText("")
+        self._select_live_pending = False
+        had_row = self._live_path is not None
+        self._live_path = None
+        self._live_uid = ""
+        if had_row:
+            self._reload_file_list()
+
+    def _uncheck_follow(self):
+        self.follow_btn.blockSignals(True)
+        self.follow_btn.setChecked(False)
+        self.follow_btn.blockSignals(False)
+
+    def _on_broker_stdout(self):
+        if self._broker is None:
+            return
+        self._broker_buffer += bytes(self._broker.readAllStandardOutput())
+        *lines, self._broker_buffer = self._broker_buffer.split(b"\n")
+        messages = []
+        for line in lines:
+            try:
+                message = json.loads(line.decode(errors="replace"))
+            except ValueError:
+                continue
+            if isinstance(message, dict):
+                messages.append(message)
+        for index, message in enumerate(messages):
+            # Several new points of one scan read at once -- the window was
+            # busy drawing -- need drawing only once, as the last of them,
+            # or a slow redraw would fall further behind with every point.
+            later = messages[index + 1] if index + 1 < len(messages) else None
+            if (later is not None and "wrote" in message and "wrote" in later
+                    and later.get("uid") == message.get("uid")
+                    and not message.get("new_run")):
+                continue
+            self._on_broker_message(message)
+
+    def _on_broker_stderr(self):
+        if self._broker is None:
+            return
+        text = bytes(self._broker.readAllStandardError()).decode(errors="replace")
+        self._broker_stderr.extend(line for line in text.splitlines() if line.strip())
+
+    def _on_broker_message(self, message: dict):
+        catalog = self._broker_catalog()
+        if "error" in message:
+            if message.get("fatal"):
+                self._broker_fatal = str(message["error"])
+            else:
+                self.status.showMessage(f"Databroker: {message['error']}")
+            return
+        if message.get("status") == "connected":
+            self.live_label.setText(f"{catalog}: waiting for a run")
+            self.status.showMessage(f"Connected to databroker catalog {catalog!r}.")
+            return
+        path = message.get("wrote")
+        if not path:
+            return
+        path = Path(path)
+        uid = str(message.get("uid", ""))
+        state = message.get("state", "")
+        scan = message.get("scan_id")
+        what = f"scan {scan}" if scan is not None else path.name
+        self.live_label.setText(
+            f"{catalog}: {what}, {message.get('points', 0)} pt, {state}")
+        if uid != self._live_uid:
+            # The next scan has begun: the live row -- selected or not --
+            # moves on to it.
+            self._live_path, self._live_uid = path, uid
+            self._relist_timer.start()
+            return
+        self._live_path = path
+        if not self._refresh_live_row():
+            self._relist_timer.start()
+
+    def _refresh_live_row(self) -> bool:
+        """Show the live run's new points without relisting the directory.
+
+        Every couple of seconds while a scan runs; a full relist would stat
+        every file in the directory each time. Returns False when there is
+        no live row to update in place, which takes a relist instead.
+        """
+        item = self.file_table.item(0, 0) if self.file_table.rowCount() else None
+        if item is None or item.data(ROW_KEY_ROLE) != self._row_key(self._live_path, ROW_LIVE):
+            return False
+        selected = 0 in {index.row() for index in self.file_table.selectedIndexes()}
+        self.file_table.blockSignals(True)
+        try:
+            for column, text in enumerate(self._scan_row(self._live_path)):
+                cell = self.file_table.item(0, column)
+                if cell is not None:
+                    cell.setText(LIVE_MARK + text if column == 0 else text)
+            item.setData(QtCore.Qt.UserRole, str(self._live_path))
+        finally:
+            self.file_table.blockSignals(False)
+        if selected:
+            self._on_selection_changed()
+        return True
+
+    def _on_broker_error(self, error):
+        if error == QtCore.QProcess.FailedToStart and self._broker is not None:
+            program = self._broker.program()
+            self._broker_failed(f"Could not start {program}.")
+
+    def _on_broker_finished(self, code, _status):
+        if self._broker is None:
+            return
+        self._broker_failed(
+            self._broker_fatal or f"The databroker helper stopped (exit {code}).")
+
+    def _broker_failed(self, reason: str):
+        python = self._broker.program() if self._broker is not None else ""
+        detail = "\n".join(self._broker_stderr)
+        if "No module named" in detail or "No module named" in reason:
+            # The remembered Python cannot do the job; ask again next time.
+            if python == self._settings.value("broker_python", ""):
+                self._settings.remove("broker_python")
+        self._stop_following()
+        box = QtWidgets.QMessageBox(self)
+        box.setIcon(QtWidgets.QMessageBox.Warning)
+        box.setWindowTitle("Not following the database")
+        box.setText(f"{reason}\n\nPython: {python}")
+        if detail:
+            box.setDetailedText(detail)
+        box.open()
+
+    def closeEvent(self, event):
+        self._stop_following()
+        super().closeEvent(event)
 
     # -- Selection handling -----------------------------------------------
 
@@ -1324,7 +1669,7 @@ class HdfViewer(QtWidgets.QMainWindow):
                 if monitor is not None:
                     with np.errstate(divide="ignore", invalid="ignore"):
                         y = np.where(monitor != 0, y / monitor, np.nan)
-                label = f"{path.name}: {y_field}" if overlay else y_field
+                label = f"{self._curve_name(path)}: {y_field}" if overlay else y_field
                 stats_rows.append((label, curve_stats(x, y)))
                 curves.append((label, x, y, path, y_field))
 
@@ -1497,6 +1842,13 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._last_curves = curves
         self._update_stats_table(stats_rows)
         self._draw_trend(paths, x_field, y_fields, monitor_field, window)
+
+    def _curve_name(self, path: Path) -> str:
+        """A file's name in the legend; the scan being followed says so,
+        since its master may land beside it under the same name."""
+        if self._live_path is not None and path == self._live_path:
+            return f"{path.name} (live)"
+        return path.name
 
     def _clear_curves(self):
         """Empty the curve page, legend and every extra Y axis alike."""
@@ -2124,6 +2476,8 @@ class HdfViewer(QtWidgets.QMainWindow):
         baseline = getattr(self, "_baseline_window", None)
         return {
             "directory": str(self._directory) if self._directory else None,
+            # The catalog being followed, when the listing is the database's.
+            "databroker": self._broker_catalog() if self._broker is not None else None,
             "scans_available": self._scan_numbers(),
             "files": [str(path) for path in paths],
             "fields": self._field_names(),

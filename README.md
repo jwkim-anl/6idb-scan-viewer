@@ -320,6 +320,69 @@ correctly left as curves.
 
 **Load Image…** opens the detector frames; several selected scans open side by side.
 
+### Following the database
+
+**Follow DB** plots the scan that is running now, live, beside the scans on
+disk. A scan has no master file until it ends — the NeXus writer only writes
+at the stop document — so its points are read from the Bluesky databroker
+catalog instead, the same thing as
+
+```python
+import databroker
+run = databroker.catalog["6idb"][-1]
+```
+
+The RunEngine inserts each event into the catalog as it is taken, so the
+plot follows the scan point by point, typically within half a second of the
+point being taken. The helper looks four times a second and reads only events
+it has not seen, straight from the catalog's MongoDB, and the baseline and
+metadata — most of what a master file holds — are written once per scan
+rather than with every point.
+
+The current scan appears as a **▶ row pinned at the top of the listing**,
+tinted orange, and is added to whatever you had selected — pick the scans to
+compare against first, or ctrl-click them afterwards, and they are overlaid
+with it. Its legend entries say `(live)`. When the next scan starts, the ▶ row
+moves on to it and stays selected, so the comparison carries over to every new
+scan without touching the listing. Only the current scan comes from the
+database; everything else in the listing is your directory. A zoom you set
+stays put while the curve grows.
+
+Everything else works on the ▶ row as on a file: the X/Y/Norm table,
+fits, statistics, the HKL line, **Baseline…** (whose "after" column stays empty
+until the scan ends) and **Load Image…**, which finds the detector file from
+the path the run recorded. Turn the button off and the ▶ row goes, leaving
+your selection of files as it was.
+
+databroker is rarely installed beside Qt, so the viewer does not import it.
+It starts a helper, `python -m da6idb.broker`, under a Python that has it and
+reads what that writes. The plot appears a second or two after the button is
+pressed: to follow a scan the helper does not import databroker either —
+that alone takes eight to ten seconds — but reads the catalog's MongoDB
+address from the same file databroker would (`~/.local/share/intake/6idb.yml`)
+and queries it with pymongo, as databroker's own driver does. A catalog that
+is not a plain MongoDB one is still opened through databroker. The Python is taken from `DA6IDB_BROKER_PYTHON` if
+set, then the one chosen last time, then the viewer's own if it has
+databroker; failing all three, it asks once — point it at the bluesky
+environment's `bin/python`, e.g. `…/envs/6idb-bits/bin/python`. **Right-click
+Follow DB** to choose a different Python or catalog (`DA6IDB_CATALOG`
+overrides the catalog; the default is `6idb`).
+
+The helper writes each run as a master file in the local temporary directory,
+`/tmp/da6idb-<user>/databroker/<catalog>/` — not your home directory, which is
+usually a network mount — named as its real master will be, and keeps the
+newest 50. It works without
+the viewer too, to fetch a run into a folder by hand:
+
+```bash
+python -m da6idb.broker --out runs/              # the latest run, once
+python -m da6idb.broker --out runs/ --run 308    # scan 308 (or a uid)
+python -m da6idb.broker --out runs/ --follow     # keep up with the current one
+```
+
+Each line it prints is one JSON object, so the viewer, or a script, can follow
+what it did. Detector images are not copied; only their scalar statistics are.
+
 ---
 
 ## `image_viewer.py` — the detector frames
