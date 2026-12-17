@@ -72,8 +72,10 @@ from da6idb import fit as _fit
 from da6idb.scan import (
     axis_edges,
     curve_stats,
+    COLOR_CLIP_PERCENT,
     clipped_limits,
     default_x_field,
+    log_limits,
     scan_y_fields,
     format_scan_hkl,
     grid_stats,
@@ -89,6 +91,7 @@ from da6idb.scan import (
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
+from matplotlib.colors import LogNorm
 from matplotlib.figure import Figure
 from PyQt5 import QtCore
 from PyQt5 import QtGui
@@ -528,6 +531,17 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.clip_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.clip_btn)
+
+        self.log_map_btn = QtWidgets.QPushButton("Log colour")
+        self.log_map_btn.setCheckable(True)
+        self.log_map_btn.setToolTip(
+            "Put a colour map's scale on a logarithmic one, for a peak\n"
+            "decades above its background. Cells at or below zero have no\n"
+            "place on it and are left blank; the title says how many.\n"
+            "With Clip map scale, the clip is taken over the cells drawn."
+        )
+        self.log_map_btn.toggled.connect(self._update_plot)
+        axis_row.addWidget(self.log_map_btn)
 
         combine_row.addWidget(QtWidgets.QLabel("Average"))
         self.average_combo = QtWidgets.QComboBox()
@@ -1593,14 +1607,25 @@ class HdfViewer(QtWidgets.QMainWindow):
 
         low = high = None
         extend = "neither"
-        if self.clip_btn.isChecked():
-            low, high, extend = clipped_limits(grid["z"])
+        log_scale = None
+        if self.log_map_btn.isChecked():
+            log_scale = log_limits(
+                grid["z"], COLOR_CLIP_PERCENT if self.clip_btn.isChecked() else None)
+        if log_scale is not None:
+            low, high, extend, blank = log_scale
+            # LogNorm masks what it cannot place, so those cells are left
+            # blank rather than painted the colour of the lowest decade.
+            scale = {"norm": LogNorm(vmin=low, vmax=high)}
+        else:
+            if self.clip_btn.isChecked():
+                low, high, extend = clipped_limits(grid["z"])
+            scale = {"vmin": low, "vmax": high}
         if grid.get("scattered"):
             # Triangulated between the points as they were measured, with
             # the points themselves drawn over it: on a flown axis where
             # they sit is a fact about the scan, not a detail to hide.
             mesh = self.ax.tripcolor(grid["x"], grid["y"], grid["z"],
-                                     shading="gouraud", vmin=low, vmax=high)
+                                     shading="gouraud", **scale)
             self.ax.plot(grid["x"], grid["y"], ".", ms=2.4, color="k",
                          alpha=0.5, lw=0)
             # The points reach the edge of the measured area, where a
@@ -1610,7 +1635,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         else:
             x_edges, y_edges = axis_edges(grid["x"]), axis_edges(grid["y"])
             mesh = self.ax.pcolormesh(x_edges, y_edges, grid["z"],
-                                      shading="flat", vmin=low, vmax=high)
+                                      shading="flat", **scale)
             bounds_x = (x_edges[0], x_edges[-1])
             bounds_y = (y_edges[0], y_edges[-1])
 
@@ -1632,7 +1657,14 @@ class HdfViewer(QtWidgets.QMainWindow):
             # measured points it can only be a reading that came back NaN.
             title += (f"   [{missing} unmeasured]" if grid.get("scattered")
                       else f"   [{missing} point(s) not measured]")
-        if low is not None:
+        if log_scale is not None:
+            if blank:
+                title += f"   [{blank} at or below zero, left blank]"
+            if self.clip_btn.isChecked():
+                title += f"   [log scale {low:.6g} to {high:.6g}]"
+        elif self.log_map_btn.isChecked():
+            title += "   [nothing above zero for a log scale]"
+        if log_scale is None and low is not None:
             title += f"   [scale {low:.6g} to {high:.6g}]"
         self.ax.set_title(title, fontsize=9)
         self.ax.grid(False)
@@ -2240,6 +2272,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "log_y": self.log_y_btn.isChecked(),
             "log_x": self.log_x_btn.isChecked(),
             "clip_map": self.clip_btn.isChecked(),
+            "log_map": self.log_map_btn.isChecked(),
             "average": self.average_combo.currentText(),
             "subtract": self.subtract_combo.currentText(),
             "fit": self.fit_combo.currentText(),
@@ -2321,6 +2354,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "log_y": self.log_y_btn.setChecked,
             "log_x": self.log_x_btn.setChecked,
             "clip_map": self.clip_btn.setChecked,
+            "log_map": self.log_map_btn.setChecked,
             "average": lambda v: viewer_state.choose(
                 self.average_combo, v, "average mode"),
             "subtract": lambda v: viewer_state.choose(

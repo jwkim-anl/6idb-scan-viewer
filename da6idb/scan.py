@@ -942,6 +942,41 @@ def clipped_limits(
     return low, high, scale_extend(finite, low, high)
 
 
+def log_limits(
+    z: np.ndarray, percent: float | None = None
+) -> tuple[float, float, str, int] | None:
+    """Colour limits for a map drawn on a log scale, from its positive cells.
+
+    A cell at or below zero has no place on a log scale, so the limits come
+    from the positive cells alone and the rest are left blank; how many is
+    the fourth value returned, for saying so rather than leaving a hole to
+    be read as an unmeasured cell. With *percent* the most extreme *percent*
+    at each end of the positive cells is left out, as :func:`clipped_limits`
+    does on a linear scale -- the percentiles of what is drawn, not of the
+    zeros that are not.
+
+    Returns ``(low, high, extend, blank)``, ``extend`` worded for
+    :meth:`Figure.colorbar`'s arrows, or ``None`` when no cell is above
+    zero and there is nothing to put on a log scale. A map whose positive
+    cells all hold one value gets a decade below it, so it still has a
+    scale to be drawn on.
+    """
+    values = np.asarray(z, dtype=float)
+    finite = values[np.isfinite(values)]
+    positive = finite[finite > 0.0]
+    blank = int(finite.size - positive.size)
+    if positive.size == 0:
+        return None
+    if percent is not None and positive.size >= 3:
+        low, high = (float(v) for v in
+                     np.percentile(positive, [percent, 100.0 - percent]))
+    else:
+        low, high = float(positive.min()), float(positive.max())
+    if low >= high:
+        low = high / 10.0
+    return low, high, scale_extend(positive, low, high), blank
+
+
 def lone_dropouts(monitor: np.ndarray) -> np.ndarray:
     """Mask the points where the beam was gone for that point alone.
 
