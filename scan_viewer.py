@@ -242,6 +242,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._refit_timer.timeout.connect(self._update_plot)
         self._last_mode = ""
         self._last_log_y = False
+        self._last_log_x = False
         self._x_is_auto = True
         self._manual_x = ""
         # Y follows the scan's own hints until someone ticks a box.
@@ -556,6 +557,16 @@ class HdfViewer(QtWidgets.QMainWindow):
         )
         self.log_y_btn.toggled.connect(self._update_plot)
         axis_row.addWidget(self.log_y_btn)
+
+        self.log_x_btn = QtWidgets.QPushButton("Log X")
+        self.log_x_btn.setCheckable(True)
+        self.log_x_btn.setToolTip(
+            "Draw the curves' X axis on a logarithmic scale. Points at or\n"
+            "below zero have no place on it and are left out rather than\n"
+            "drawn at the left edge."
+        )
+        self.log_x_btn.toggled.connect(self._update_plot)
+        axis_row.addWidget(self.log_x_btn)
 
         self.export_btn = QtWidgets.QPushButton("Export curves…")
         self.export_btn.setToolTip(
@@ -1654,14 +1665,16 @@ class HdfViewer(QtWidgets.QMainWindow):
                 # changes underneath, through the shared axis.
                 shared = self.curve_ax.get_shared_x_axes().get_siblings(
                     self.curve_ax)
-                if any(not axis.get_autoscalex_on() for axis in shared):
-                    prev_xlim = self.curve_ax.get_xlim()
                 # A range zoomed to on one scale means nothing on the
                 # other, and a linear one can start below zero.
+                if (any(not axis.get_autoscalex_on() for axis in shared)
+                        and self.log_x_btn.isChecked() == self._last_log_x):
+                    prev_xlim = self.curve_ax.get_xlim()
                 if (not self.curve_ax.get_autoscaley_on()
                         and self.log_y_btn.isChecked() == self._last_log_y):
                     prev_ylim = self.curve_ax.get_ylim()
         self._last_log_y = self.log_y_btn.isChecked()
+        self._last_log_x = self.log_x_btn.isChecked()
         self._last_paths = path_key
         self._last_x_field = x_field
         self._last_monitor_field = monitor_field
@@ -1833,6 +1846,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         if self.log_y_btn.isChecked():
             for axis in dict.fromkeys(axes):
                 axis.set_yscale("log", nonpositive="mask")
+        if self.log_x_btn.isChecked():
+            # The separate Y axes and the derivative are twins sharing this
+            # X axis, so its scale is theirs.
+            self.curve_ax.set_xscale("log", nonpositive="mask")
         self.curve_ax.grid(True, alpha=GRID_ALPHA)
         if len(curves) > 1:
             # One curve is already named by the Y label; a legend for it
@@ -1906,6 +1923,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         for extra in self._extra_axes:
             extra.remove()
         self._extra_axes = []
+        # Back to linear first: clear() puts a twin's shared X at 0 to 1,
+        # which a log scale refuses with a warning at every redraw. Log X,
+        # if it is on, is set again once the curves are drawn.
+        self.curve_ax.set_xscale("linear")
         self.curve_ax.clear()
         # clear() drops the axes' callbacks with everything else, so the
         # zoom hook has to be put back or it survives exactly one redraw.
@@ -2570,6 +2591,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "derivative": self.derivative_btn.isChecked(),
             "separate_y": self.separate_y_btn.isChecked(),
             "log_y": self.log_y_btn.isChecked(),
+            "log_x": self.log_x_btn.isChecked(),
             "clip_map": self.clip_btn.isChecked(),
             "average": self.average_combo.currentText(),
             "subtract": self.subtract_combo.currentText(),
@@ -2650,6 +2672,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             "derivative": self.derivative_btn.setChecked,
             "separate_y": self.separate_y_btn.setChecked,
             "log_y": self.log_y_btn.setChecked,
+            "log_x": self.log_x_btn.setChecked,
             "clip_map": self.clip_btn.setChecked,
             "average": lambda v: viewer_state.choose(
                 self.average_combo, v, "average mode"),
