@@ -315,6 +315,10 @@ position. **2D map** turns that off to plot the raster as an ordinary X-Y curve.
 A grid is recognised from the data — the two motors' levels must multiply to the
 point count — so a two-motor `inner_product` scan, where both move together, is
 correctly left as curves.
+**Log colour** puts the map's colour scale on a log scale, for a peak decades
+above its background. Cells at or below zero cannot go on it and are left blank,
+and the title says how many; with **Clip map scale** the clip is taken over the
+cells that are drawn.
 
 **Baseline…** opens the before/after table for one selected file in its own window.
 Type part of a field name in its **Search** box (Ctrl+F gets there) to see only

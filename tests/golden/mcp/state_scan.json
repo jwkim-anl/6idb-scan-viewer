@@ -6,6 +6,7 @@
  "fit",
  "fit_parts",
  "grid_map",
+ "log_map",
  "log_x",
  "log_y",
  "monitor_field",
