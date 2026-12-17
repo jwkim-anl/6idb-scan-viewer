@@ -259,6 +259,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         self._live_path: Path | None = None
         self._live_uid = ""
         self._select_live_pending = False
+        # Bring the live row, at the foot of the listing, into view once per
+        # run rather than on every relist, so scrolling up to look at an older
+        # scan is not undone a moment later.
+        self._scroll_to_live = False
         # A new scan relists once its file is there, not once per message.
         self._relist_timer = QtCore.QTimer(self)
         self._relist_timer.setSingleShot(True)
@@ -299,7 +303,7 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.follow_btn.setCheckable(True)
         self.follow_btn.setToolTip(
             "Plot the scan running now, live, from the databroker catalog.\n"
-            "It is the ▶ row at the top of the listing, redrawn as points\n"
+            "It is the ▶ row at the end of the listing, redrawn as points\n"
             "arrive; ctrl-click other scans to compare it with them. When\n"
             "the next scan starts, the ▶ row moves on to it.\n"
             "Right-click to choose the catalog or the Python with databroker."
@@ -847,9 +851,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         cached per (path, mtime, size), so a Refresh only touches new or changed
         files.
 
-        While the database is followed, the scan running now heads the list.
-        It is selected together with files like any other row, which is how
-        it is compared with earlier scans.
+        While the database is followed, the scan running now closes the
+        list, after the directory's scans, where the newest one belongs. It
+        is selected together with files like any other row, which is how it
+        is compared with earlier scans.
         """
         selected_keys = self._selected_keys()
         self.file_table.blockSignals(True)
@@ -860,11 +865,10 @@ class HdfViewer(QtWidgets.QMainWindow):
         if self._directory is not None and self._directory.is_dir():
             files = [p for p in list_hdf_files(self._directory)
                      if read_scan_info(p)["is_scan"]]
-        rows = []
+        rows = [(path, ROW_FILE) for path in files]
         if (self._broker is not None and self._live_path is not None
                 and self._live_path.is_file()):
             rows.append((self._live_path, ROW_LIVE))
-        rows += [(path, ROW_FILE) for path in files]
         self.file_table.setRowCount(len(rows))
         restore: list[int] = []
         for row, (path, kind) in enumerate(rows):
@@ -876,6 +880,9 @@ class HdfViewer(QtWidgets.QMainWindow):
                 self._select_live_pending = False
         self._select_rows(restore)
         self.file_table.blockSignals(False)
+        if self._scroll_to_live and rows and rows[-1][1] == ROW_LIVE:
+            self.file_table.scrollToItem(self.file_table.item(len(rows) - 1, 0))
+            self._scroll_to_live = False
         where = f" in {self._directory}" if self._directory is not None else ""
         self.status.showMessage(f"{len(files)} scan(s){where}.")
         self._on_selection_changed()
@@ -953,12 +960,20 @@ class HdfViewer(QtWidgets.QMainWindow):
         ]
 
     def _selected_paths(self) -> list[Path]:
-        paths = []
+        """The selected scans, the live one first wherever it is listed.
+
+        The first path picks the automatic X and Y and the map that is
+        drawn, and that should be the scan running now, not whichever
+        file happens to sit above it in the listing.
+        """
+        live, paths = [], []
+        live_key = self._row_key(self._live_path, ROW_LIVE)
         for row in sorted({index.row() for index in self.file_table.selectedIndexes()}):
             item = self.file_table.item(row, 0)
             if item is not None:
-                paths.append(Path(item.data(QtCore.Qt.UserRole)))
-        return paths
+                path = Path(item.data(QtCore.Qt.UserRole))
+                (live if item.data(ROW_KEY_ROLE) == live_key else paths).append(path)
+        return live + paths
 
     def _row_of_scan(self, wanted) -> int:
         """Which row holds *wanted*: a scan number, or a file name."""
@@ -1189,6 +1204,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             # The next scan has begun: the live row -- selected or not --
             # moves on to it.
             self._live_path, self._live_uid = path, uid
+            self._scroll_to_live = True
             self._relist_timer.start()
             return
         self._live_path = path
@@ -1202,14 +1218,15 @@ class HdfViewer(QtWidgets.QMainWindow):
         every file in the directory each time. Returns False when there is
         no live row to update in place, which takes a relist instead.
         """
-        item = self.file_table.item(0, 0) if self.file_table.rowCount() else None
+        last = self.file_table.rowCount() - 1
+        item = self.file_table.item(last, 0) if last >= 0 else None
         if item is None or item.data(ROW_KEY_ROLE) != self._row_key(self._live_path, ROW_LIVE):
             return False
-        selected = 0 in {index.row() for index in self.file_table.selectedIndexes()}
+        selected = last in {index.row() for index in self.file_table.selectedIndexes()}
         self.file_table.blockSignals(True)
         try:
             for column, text in enumerate(self._scan_row(self._live_path)):
-                cell = self.file_table.item(0, column)
+                cell = self.file_table.item(last, column)
                 if cell is not None:
                     cell.setText(LIVE_MARK + text if column == 0 else text)
             item.setData(QtCore.Qt.UserRole, str(self._live_path))

@@ -76,7 +76,7 @@ def test_the_live_scan_joins_the_scans_already_picked():
         win = Window(disk, db)
         win.w.select_scans([2])
         win.wrote("s_00004_master.hdf", "now", 3)
-        assert win.rows() == [("▶ 00004", "\0li"), ("00001", "s_0"), ("00002", "s_0")]
+        assert win.rows() == [("00001", "s_0"), ("00002", "s_0"), ("▶ 00004", "\0li")]
         assert win.selected() == ["s_00004_master.hdf", "s_00002_master.hdf"]
         assert win.w._y_is_auto
         win.w._set_y_fields(["lambda250k_stats1_total"])
@@ -102,7 +102,7 @@ def test_new_points_redraw_without_losing_the_zoom():
         win.wrote("s_00004_master.hdf", "now", 9)
         assert win.live_points() == 9
         assert tuple(win.w.curve_ax.get_xlim()) == (10.2, 10.6)
-        assert win.rows()[0] == ("▶ 00004", "\0li")
+        assert win.rows()[-1] == ("▶ 00004", "\0li")
         win.close()
 
 
@@ -117,7 +117,7 @@ def test_the_next_scan_takes_over_the_live_row():
         win.wrote("s_00005_master.hdf", "next", 2)
         # still comparing the current scan with scan 1; only it is listed
         assert win.selected() == ["s_00005_master.hdf", "s_00001_master.hdf"]
-        assert win.rows() == [("▶ 00005", "\0li"), ("00001", "s_0")]
+        assert win.rows() == [("00001", "s_0"), ("▶ 00005", "\0li")]
         win.close()
 
 

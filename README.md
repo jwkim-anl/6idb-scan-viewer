@@ -343,7 +343,7 @@ it has not seen, straight from the catalog's MongoDB, and the baseline and
 metadata — most of what a master file holds — are written once per scan
 rather than with every point.
 
-The current scan appears as a **▶ row pinned at the top of the listing**,
+The current scan appears as a **▶ row at the end of the listing**,
 tinted orange, and is added to whatever you had selected — pick the scans to
 compare against first, or ctrl-click them afterwards, and they are overlaid
 with it. Its legend entries say `(live)`. When the next scan starts, the ▶ row
