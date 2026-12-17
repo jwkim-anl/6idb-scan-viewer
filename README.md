@@ -317,6 +317,10 @@ point count — so a two-motor `inner_product` scan, where both move together, i
 correctly left as curves.
 
 **Baseline…** opens the before/after table for one selected file in its own window.
+Type part of a field name in its **Search** box (Ctrl+F gets there) to see only
+the fields that match: every word typed must appear, in any order and any case,
+so `euler y` finds `huber_euler_y`. The search stays as you switch files, to
+compare the same fields across scans; Esc clears it.
 
 **Load Image…** opens the detector frames; several selected scans open side by side.
 
