@@ -91,6 +91,7 @@ from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.backends.backend_qtagg import NavigationToolbar2QT
 from matplotlib.figure import Figure
 from PyQt5 import QtCore
+from PyQt5 import QtGui
 from PyQt5 import QtWidgets
 
 import viewer_state
@@ -684,6 +685,33 @@ class HdfViewer(QtWidgets.QMainWindow):
         top.addWidget(self.baseline_combo, 1)
         layout.addLayout(top)
 
+        # A baseline holds hundreds of fields; typing part of a name is
+        # quicker than scrolling for it.
+        search = QtWidgets.QHBoxLayout()
+        search.addWidget(QtWidgets.QLabel("Search:"))
+        self.baseline_search = QtWidgets.QLineEdit()
+        self.baseline_search.setPlaceholderText("part of a field name, e.g. euler y  (Ctrl+F)")
+        self.baseline_search.setClearButtonEnabled(True)
+        self.baseline_search.setToolTip(
+            "Show only the fields whose names contain every word typed,\n"
+            "in any order and any case. Esc clears it.")
+        self.baseline_search.textChanged.connect(self._filter_baseline)
+        clear = QtWidgets.QShortcut(QtGui.QKeySequence(QtCore.Qt.Key_Escape),
+                                    self.baseline_search)
+        clear.setContext(QtCore.Qt.WidgetShortcut)
+        clear.activated.connect(self.baseline_search.clear)
+        # Only while there is something to clear: Esc in an empty box still
+        # closes the window, as it would anywhere else in it.
+        clear.setEnabled(False)
+        self.baseline_search.textChanged.connect(lambda text: clear.setEnabled(bool(text)))
+        search.addWidget(self.baseline_search, 1)
+        self.baseline_count = QtWidgets.QLabel("")
+        search.addWidget(self.baseline_count)
+        layout.addLayout(search)
+        find = QtWidgets.QShortcut(QtGui.QKeySequence.Find, panel)
+        find.setContext(QtCore.Qt.WidgetWithChildrenShortcut)
+        find.activated.connect(self._focus_baseline_search)
+
         self.baseline_table = QtWidgets.QTableWidget(0, 4)
         self.baseline_table.setHorizontalHeaderLabels(
             ["Field", "Before scan", "After scan", "Δ (after − before)"]
@@ -691,8 +719,32 @@ class HdfViewer(QtWidgets.QMainWindow):
         self.baseline_table.horizontalHeader().setStretchLastSection(True)
         self.baseline_table.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
         self.baseline_table.setSortingEnabled(True)
+        # Hidden rows are kept by position, not by field, so a re-sort would
+        # hide the wrong ones; filter again whenever the rows move.
+        self.baseline_table.model().layoutChanged.connect(self._filter_baseline)
         layout.addWidget(self.baseline_table)
         return panel
+
+    def _focus_baseline_search(self):
+        self.baseline_search.setFocus(QtCore.Qt.ShortcutFocusReason)
+        self.baseline_search.selectAll()
+
+    def _filter_baseline(self, *_):
+        """Hide the baseline rows whose field names lack a searched word."""
+        words = self.baseline_search.text().lower().split()
+        table = self.baseline_table
+        shown = 0
+        for row in range(table.rowCount()):
+            item = table.item(row, 0)
+            name = item.text().lower() if item is not None else ""
+            match = all(word in name for word in words)
+            table.setRowHidden(row, not match)
+            shown += match
+        total = table.rowCount()
+        if words and total:
+            self.baseline_count.setText(f"{shown} of {total} fields")
+        else:
+            self.baseline_count.setText(f"{total} fields" if total else "")
 
     # -- Directory / file list -------------------------------------------
 
@@ -2082,6 +2134,7 @@ class HdfViewer(QtWidgets.QMainWindow):
             return  # nothing on screen to fill in; reading the file can wait
         name = self.baseline_combo.currentText()
         self.baseline_table.setRowCount(0)
+        self._filter_baseline()
         if not name:
             return
         path = next((p for p in self._selected_paths() if p.name == name), None)
@@ -2109,6 +2162,9 @@ class HdfViewer(QtWidgets.QMainWindow):
                 self.baseline_table.setItem(row, col, QtWidgets.QTableWidgetItem(text))
         self.baseline_table.setSortingEnabled(True)
         self.baseline_table.resizeColumnsToContents()
+        # The search outlives the file: switching scans keeps the same
+        # fields in view, for comparing them.
+        self._filter_baseline()
 
     # -- the panel as a dict -----------------------------------------------
 
